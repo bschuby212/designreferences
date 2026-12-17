@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import { detectSource } from "./detectSource";
-import { cleanSiteTitle, siteAspect, siteFor } from "./sites";
+import { cleanSiteTitle, siteAspect, siteFor, titleFromPath } from "./sites";
 import type { LinkPreview } from "./types";
 import type { ThumbnailType } from "@/lib/storage/types";
 
@@ -60,8 +60,24 @@ function decodeEntities(value: string) {
     .trim();
 }
 
+/**
+ * Cloudflare image resizing serves a crop at /cdn-cgi/image/<options>/<path>;
+ * the same path without that step is the full original (a whole page, not a
+ * 1200 × 628 banner).
+ */
+function originalImage(url: string) {
+  return url.replace(/\/cdn-cgi\/image\/[^/]+\//, "/");
+}
+
+/** A bot check (Cloudflare "Just a moment…") instead of the real page. */
+function isBotCheck(status: number, html: string) {
+  if (status !== 403 && status !== 503 && status !== 429) return false;
+  return /challenge-platform|cf-chl|<title>(Just a moment|Attention Required)/i.test(html);
+}
+
 function isGenericOg(url: string) {
-  return /\/og_image\.png(?:\?|$)/i.test(url) || /\/og\.png(?:\?|$)/i.test(url);
+  // Site-wide share images, not the item: og.png, og_image.png, og-image.jpg, open-graph-5-1200x630.png.
+  return /\/(og|og[-_]image|open[-_]graph[^/]*)\.(png|jpe?g|webp)(?:\?|$)/i.test(url);
 }
 
 function cdnAsset(kind: "app_screens" | "sites", id: string, ext: string) {
@@ -77,9 +93,13 @@ function productImagesFromHtml(
   const seen = new Set<string>();
   const add = (raw: string | undefined, type: ThumbnailType) => {
     const url = absUrl(raw, pageUrl);
-    if (!url || isGenericOg(url) || seen.has(url)) return;
-    seen.add(url);
-    candidates.push({ url, type });
+    if (!url || isGenericOg(url)) return;
+    // Try the uncropped original first, then the resized copy the page names.
+    for (const candidate of new Set([originalImage(url), url])) {
+      if (seen.has(candidate)) continue;
+      seen.add(candidate);
+      candidates.push({ url: candidate, type });
+    }
   };
 
   const og = absUrl(meta($, "og:image", "og:image:url", "og:image:secure_url"), pageUrl);
@@ -330,6 +350,16 @@ export async function generateLinkPreview(
     aspect: siteAspect(url),
   };
 
+  // Sites that hide items from servers: recognise the link, ask for a screenshot.
+  const unreadable = (): LinkPreview => ({
+    ...empty,
+    title: titleFromPath(url) || hostname,
+    siteName: site?.source ?? hostname,
+    thumbnailUrl: preferredImageUrl || null,
+    needsScreenshot: true,
+  });
+  if (site?.noServerPreview && !preferredImageUrl) return unreadable();
+
   let html = "";
   try {
     const res = await fetchWithTimeout(url, {
@@ -339,6 +369,9 @@ export async function generateLinkPreview(
         "Accept-Language": "en-US,en;q=0.9",
       },
     });
+    if (!res.ok && isBotCheck(res.status, await res.clone().text())) {
+      return unreadable();
+    }
     if (res.ok) {
       const contentType = res.headers.get("content-type") || "";
       if (
@@ -378,7 +411,7 @@ export async function generateLinkPreview(
         $("title").first().text() ||
         "",
     );
-    title = cleanSiteTitle(title);
+    title = cleanSiteTitle(title, url);
     siteName = decodeEntities(meta($, "og:site_name") || hostname);
 
     const iconHref =

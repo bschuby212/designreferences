@@ -151,6 +151,8 @@ function EditorForm({
     existing?.thumbnailType ?? (state.mode === "upload" ? "upload" : "placeholder"),
   );
   const [previewing, setPreviewing] = useState(false);
+  /** Site name when the site keeps its images from servers, so the user pastes them. */
+  const [screenshotFrom, setScreenshotFrom] = useState("");
   const [saving, setSaving] = useState(false);
   const lastPreviewed = useRef("");
   const previewTitle = useRef(existing?.title ?? "");
@@ -189,6 +191,7 @@ function EditorForm({
       });
       const data = (await res.json()) as LinkPreview & { error?: string };
       if (!res.ok) return;
+      setScreenshotFrom(data.needsScreenshot ? data.siteName || "This site" : "");
       setUrl(data.url || normalized);
       if (data.title) {
         previewTitle.current = data.title;
@@ -222,11 +225,7 @@ function EditorForm({
           ? await sliceFullPage(base64ToBlob(data.thumbnail.data, data.thumbnail.mime))
           : null;
       if (frames) {
-        const labels = ["Top", "Middle", "Lower"];
-        const named = frames.map((src, index) => ({
-          src,
-          label: frames.length === 2 && index === 1 ? "Lower" : labels[index],
-        }));
+        const named = frames;
         setScreens((current) => [
           ...named,
           ...current.filter((screen) => screen.src.startsWith("data:") && !named.some((f) => f.src === screen.src)),
@@ -264,6 +263,16 @@ function EditorForm({
     // Uploads become carousel screens too, stored inline so they survive a
     // reload the same way seeded screens do.
     void blobToDataUrl(file).then((src) => addScreen(src));
+    // A phone screenshot as the first image means a phone frame, unless the
+    // frame was chosen by hand.
+    if (!aspectTouched && screens.length === 0) {
+      void createImageBitmap(file)
+        .then((bitmap) => {
+          setAspect(bitmap.height > bitmap.width * 1.3 ? "portrait" : "landscape");
+          bitmap.close();
+        })
+        .catch(() => undefined);
+    }
   }
 
   function addScreen(src: string) {
@@ -469,6 +478,17 @@ function EditorForm({
             </div>
           )}
         </div>
+
+        {screenshotFrom && screens.length === 0 && (
+          <p
+            role="note"
+            className="rounded-[var(--radius)] border border-dashed border-[var(--border)] px-3 py-2 text-[12px] leading-relaxed text-[var(--muted)]"
+          >
+            {screenshotFrom} doesn&rsquo;t share its images with other apps, so add the
+            screenshot yourself: copy it there and paste here (⌘V / Ctrl+V), or pick a
+            file. Paste several for a flow; each one becomes a page in the carousel.
+          </p>
+        )}
 
         <UploadPicker onPick={onPick} compact />
 

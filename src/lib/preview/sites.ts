@@ -19,6 +19,14 @@ export interface ReferenceSite {
   fullPage?: boolean;
   /** Category when nothing in the title or screens says otherwise. */
   category?: string;
+  /**
+   * The server can't see the item: the site answers automated requests with a
+   * bot check, or renders items in the browser and only shares a site-wide
+   * preview image. The link is still recognised; the screenshot is pasted.
+   */
+  noServerPreview?: "bot-check" | "client-rendered";
+  /** Site taglines appended to page titles, removed from imported titles. */
+  titleNoise?: RegExp;
 }
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -55,21 +63,23 @@ export const REFERENCE_SITES: ReferenceSite[] = [
     },
     flows: true,
   },
-  { source: "Refero", host: /^refero\.design$/, aspect: null, itemId: uuid, flows: true },
-  { source: "Page Flows", host: /^pageflows\.com$/, aspect: null, flows: true },
-  { source: "Screenlane", host: /^screenlane\.com$/, aspect: null, flows: true },
-  { source: "Nicelydone", host: /^nicelydone\.club$/, aspect: "landscape", itemId: uuid, flows: true },
-  { source: "UI Sources", host: /^uisources\.com$/, aspect: "portrait", flows: true },
-  { source: "Land-book", category: "Web & Landing Pages", host: /^land-book\.com$/, aspect: "landscape", itemId: captured(/\/websites\/(\d+)/), fullPage: true },
-  { source: "Lapa Ninja", category: "Web & Landing Pages", host: /^lapa\.ninja$/, aspect: "landscape", itemId: segment(/\/post\/([^/]+)/), fullPage: true },
-  { source: "One Page Love", category: "Web & Landing Pages", host: /^onepagelove\.com$/, aspect: "landscape", fullPage: true },
-  { source: "SaaS Landing Page", category: "Web & Landing Pages", host: /^saaslandingpage\.com$/, aspect: "landscape", fullPage: true },
-  { source: "Godly", category: "Web & Landing Pages", host: /^godly\.website$/, aspect: "landscape" },
+  { source: "Refero", host: /^refero\.design$/, aspect: null, itemId: uuid, flows: true, noServerPreview: "client-rendered" },
+  { source: "Page Flows", host: /^pageflows\.com$/, aspect: null, flows: true, noServerPreview: "bot-check" },
+  // Screenlane now forwards to Page Flows.
+  { source: "Screenlane", host: /^screenlane\.com$/, aspect: null, flows: true, noServerPreview: "bot-check" },
+  { source: "Nicelydone", host: /^nicelydone\.club$/, aspect: "landscape", itemId: uuid, flows: true, noServerPreview: "bot-check" },
+  // UI Sources now forwards to screensdesign.com.
+  { source: "UI Sources", host: /^(uisources|screensdesign)\.com$/, aspect: "portrait", flows: true },
+  { source: "Land-book", category: "Web & Landing Pages", host: /^land-book\.com$/, aspect: "landscape", itemId: captured(/\/websites\/(\d+)/), fullPage: true, noServerPreview: "bot-check" },
+  { source: "Lapa Ninja", category: "Web & Landing Pages", host: /^lapa\.ninja$/, aspect: "landscape", itemId: segment(/\/post\/([^/]+)/), fullPage: true, noServerPreview: "bot-check" },
+  { source: "One Page Love", category: "Web & Landing Pages", host: /^onepagelove\.com$/, aspect: "landscape", fullPage: true, titleNoise: /\s*[|–—-]\s*Website Design Inspiration$/i },
+  { source: "SaaS Landing Page", category: "Web & Landing Pages", host: /^saaslandingpage\.com$/, aspect: "landscape", fullPage: true, titleNoise: /\s+(landing\s+)?page$/i },
   { source: "Siteinspire", category: "Web & Landing Pages", host: /^siteinspire\.com$/, aspect: "landscape", itemId: captured(/\/websites?\/(\d+)/) },
-  { source: "Minimal Gallery", category: "Web & Landing Pages", host: /^minimal\.gallery$/, aspect: "landscape" },
-  { source: "Httpster", category: "Web & Landing Pages", host: /^httpster\.net$/, aspect: "landscape" },
+  { source: "Minimal Gallery", category: "Web & Landing Pages", host: /^minimal\.gallery$/, aspect: "landscape", titleNoise: /\s+on Minimal Gallery$/i },
+  { source: "Httpster", category: "Web & Landing Pages", host: /^httpster\.net$/, aspect: "landscape", titleNoise: /\s*[|–—-]\s*Featured on Httpster$/i },
   { source: "Awwwards", host: /^awwwards\.com$/, aspect: "landscape", category: "Web & Landing Pages", itemId: segment(/\/sites\/([^/]+)/) },
-  { source: "Collect UI", category: "Cool stuff", host: /^collectui\.com$/, aspect: null },
+  // Collect UI builds its pages in the browser; servers only see a site-wide image.
+  { source: "Collect UI", category: "Cool stuff", host: /^collectui\.com$/, aspect: null, noServerPreview: "client-rendered" },
   { source: "Cosmos", category: "Cool stuff", host: /^cosmos\.so$/, aspect: null, itemId: captured(/\/e\/(\d+)/) },
   { source: "Savee", category: "Cool stuff", host: /^savee\.(it|com)$/, aspect: null, itemId: captured(/\/i\/([^/]+)/) },
   { source: "Pinterest", host: /^(pinterest\.(com|co\.\w+|\w+)|pin\.it)$/, aspect: null, itemId: captured(/\/pin\/(\d+)/) },
@@ -109,14 +119,39 @@ export function siteAspect(input: string): Aspect | null {
   return site.flows ? mobileFromPath(parsed.path) : null;
 }
 
-/** "Linear — Land-book" -> "Linear", for every known site name. */
-export function cleanSiteTitle(title: string) {
-  const names = REFERENCE_SITES.filter((site) => site.source !== "X").map((site) => site.source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+/** "Linear — Land-book" -> "Linear", for every known site name and tagline. */
+export function cleanSiteTitle(title: string, url?: string) {
+  const names = REFERENCE_SITES.filter((site) => site.source !== "X").map((site) =>
+    site.source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
   const suffix = new RegExp(`\\s*[|–—·:-]\\s*(?:${names.join("|")})\\b.*$`, "i");
-  return title.replace(suffix, "").trim();
+  // Site name first, then the site's own tagline ("Trustly page - SaaS Landing Page" -> "Trustly").
+  let cleaned = title.replace(suffix, "");
+  const noise = url ? siteFor(url)?.titleNoise : undefined;
+  if (noise) cleaned = cleaned.replace(noise, "");
+  return cleaned.trim() || title.trim();
 }
 
 /** The site's own default category, for links nothing else places. */
 export function siteCategory(input: string | undefined): string | null {
   return input ? (siteFor(input)?.category ?? null) : null;
+}
+
+/** A readable title from the link alone, for sites the server can't read. */
+export function titleFromPath(input: string): string {
+  const parsed = parse(input);
+  if (!parsed) return "";
+  const site = siteFor(input);
+  const words = parsed.path
+    .split("/")
+    .filter(Boolean)
+    .reverse()
+    .map((part) => decodeURIComponent(part).replace(UUID, "").replace(/^\d+-?/, ""))
+    .find((part) => /[a-z]/i.test(part) && !/^(websites?|post|screens?|flows?|s|e|i|apps?|sites?|ios|android|web)$/i.test(part));
+  const name = words
+    ?.split(/[-_]+/)
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join(" ");
+  return name || (site ? `${site.source} reference` : "");
 }

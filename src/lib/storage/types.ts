@@ -13,7 +13,6 @@ export const SOURCE_TYPES = [
   "Lapa Ninja",
   "One Page Love",
   "SaaS Landing Page",
-  "Godly",
   "Siteinspire",
   "Minimal Gallery",
   "Httpster",

@@ -14,4 +14,6 @@ export interface LinkPreview {
   aspect: Aspect | null;
   /** The site serves one tall full-page capture that should be split into frames. */
   fullPage?: boolean;
+  /** The site does not show this item to servers; the user adds the screenshot. */
+  needsScreenshot?: boolean;
 }

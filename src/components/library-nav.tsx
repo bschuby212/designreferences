@@ -70,7 +70,6 @@ const SOURCE_ICONS: Record<string, Icon> = {
   "Lapa Ninja": PanelTop,
   "One Page Love": PanelTop,
   "SaaS Landing Page": PanelTop,
-  Godly: PanelTop,
   Siteinspire: PanelTop,
   "Minimal Gallery": PanelTop,
   Httpster: PanelTop,

@@ -49,13 +49,22 @@ frame (phone or laptop) and category. The list lives in
 | Kind | Sites |
 | --- | --- |
 | App & web flows | Mobbin, Refero, Page Flows, Screenlane, Nicelydone, UI Sources |
-| Landing pages & sites | Land-book, Lapa Ninja, One Page Love, SaaS Landing Page, Godly, Siteinspire, Minimal Gallery, Httpster, Awwwards |
+| Landing pages & sites | Land-book, Lapa Ninja, One Page Love, SaaS Landing Page, Siteinspire, Minimal Gallery, Httpster, Awwwards |
 | Shots & moodboards | Dribbble, Behance, Collect UI, Cosmos, Savee, Pinterest, X, Figma |
 
+- Some sites keep items away from servers: Page Flows (and Screenlane, which
+  forwards to it), Nicelydone, Land-book and Lapa Ninja put automated requests
+  behind a Cloudflare bot check, and Refero and Collect UI render items in the
+  browser. Their links are still recognised (source, frame, category,
+  duplicates, a title from the link); the dialog asks you to paste or pick the
+  screenshot, and several pastes make a carousel. The app never saves a picture
+  of a bot-check page or a site-wide share image as your reference.
 - Flow pages bring every step into the carousel (only images from the page's
   own image host, so logos and avatars stay out).
-- A tall full-page capture is split into Top / Middle / Lower viewport frames,
-  like the seeded landing pages, so arrows, dots, swipe and keys page through it.
+- A tall full-page capture (One Page Love, SaaS Landing Page) is split into
+  2–5 evenly spaced viewport frames (Top … Lower), like the seeded landing
+  pages, so arrows, dots, swipe and keys page through it. Cloudflare-resized
+  preview crops are swapped for the full original image.
 
 ## Duplicates
 
