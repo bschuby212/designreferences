@@ -14,26 +14,29 @@ export default function AppleIcon() {
           height: "100%",
           alignItems: "center",
           justifyContent: "center",
-          background: "#000",
-          borderRadius: 40,
+          background: "#16161a",
+          borderRadius: 0,
         }}
       >
-        <svg width="135" height="135" viewBox="0 0 24 24">
-          <defs>
-            <linearGradient id="spark" x1="1" y1="1" x2="23" y2="23">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="48%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#f472b6" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M12 1C12.38 7.55 16.45 11.62 23 12C16.45 12.38 12.38 16.45 12 23C11.62 16.45 7.55 12.38 1 12C7.55 11.62 11.62 7.55 12 1Z"
-            fill="none"
-            stroke="url(#spark)"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        <svg width="180" height="180" viewBox="0 0 32 32">
+          {[6, 16, 26].flatMap((cy) =>
+            [6, 16, 26]
+              .filter((cx) => !(cx === 16 && cy === 16))
+              .map((cx) => (
+                <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.1" fill="#ffffff" fillOpacity="0.28" />
+              )),
+          )}
+          <rect
+            x="11.5"
+            y="8.5"
+            width="12"
+            height="15"
+            rx="2.5"
+            fill="#ffffff"
+            fillOpacity="0.38"
+            transform="rotate(9 17.5 16)"
           />
+          <rect x="8.5" y="9" width="12" height="15" rx="2.5" fill="#ffffff" />
         </svg>
       </div>
     ),

@@ -89,6 +89,24 @@ export function productName(title: string) {
   return cleaned || title.trim() || "Untitled";
 }
 
+/**
+ * Lighter image for the canvas: bundled screenshots have 640px copies under
+ * /thumbs (scripts/make-thumbs.py), and Mobbin's CDN can resize on request.
+ * Anything else (uploads, other hosts) is returned unchanged.
+ */
+export function canvasSrc(src: string, size: "md" | "sm" = "md") {
+  if (src.startsWith("/") && src.includes("/screens/")) {
+    const dir = size === "sm" ? "/thumbs-sm/" : "/thumbs/";
+    return src.replace("/screens/", dir).replace(/\.(jpe?g|png|webp)$/i, ".webp");
+  }
+  if (src.startsWith("https://bytescale.mobbin.com/") && /[?&]w=\d+/.test(src)) {
+    return src
+      .replace(/([?&])w=\d+/, `$1w=${size === "sm" ? 240 : 640}`)
+      .replace(/([?&])f=png\b/, "$1f=webp");
+  }
+  return src;
+}
+
 /** What a title says beyond the product: "Revolut iOS Sign-Up Flow" -> "Sign-Up Flow". */
 export function titleDetail(title: string) {
   const match = title.match(/\s+(iOS|Android|Web)\s+([\s\S]+)$/i);

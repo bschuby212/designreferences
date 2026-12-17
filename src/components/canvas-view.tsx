@@ -14,7 +14,7 @@ import {
 } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Reference } from "@/lib/storage/types";
-import { cn, isMotionSrc, productName } from "@/lib/utils";
+import { canvasSrc, cn, isMotionSrc, productName } from "@/lib/utils";
 
 /**
  * Infinite canvas: every reference is laid out once on an unbounded, pannable
@@ -70,6 +70,12 @@ const DOT = 24;
 const SWIPE_PX = 56;
 const TAP_PX = 6;
 const STACK_DEPTH = 3;
+/** Above this zoom cards are big enough to want the full-size screenshot. */
+const FULL_RES_Z = 1.5;
+/** Below this zoom the cards behind the top one are too small to see. */
+const LAYERS_Z = 0.3;
+/** Below this zoom a 240px copy is plenty. */
+const SMALL_Z = 0.45;
 const GRID_PREF = "designreferences:canvas-dots";
 
 function cardSize(reference: Reference) {
@@ -372,15 +378,20 @@ export function CanvasView({
     );
   }, [world, camera, size]);
 
-  const dotSize = DOT * camera.z;
+  // Keep dots at least ~18px apart on screen: zooming out doubles the world
+  // spacing instead of packing dots into a grey texture, and they fade a bit.
+  let dotSize = DOT * camera.z;
+  while (dotSize < 18) dotSize *= 2;
+  const dotAlpha = Math.round(Math.min(1, Math.max(0.45, camera.z)) * 100);
   const background: CSSProperties = dots
     ? {
-        backgroundImage:
-          "radial-gradient(circle, var(--border-strong) 1px, transparent 1.2px)",
+        backgroundImage: `radial-gradient(circle, color-mix(in srgb, var(--border-strong) ${dotAlpha}%, transparent) 1px, transparent 1.3px)`,
         backgroundSize: `${dotSize}px ${dotSize}px`,
         backgroundPosition: `${camera.x}px ${camera.y}px`,
       }
     : {};
+  const res: Res = camera.z >= FULL_RES_Z ? "full" : camera.z < SMALL_Z ? "sm" : "md";
+  const showLayers = camera.z >= LAYERS_Z;
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[var(--canvas)]">
@@ -411,6 +422,8 @@ export function CanvasView({
               dragDx={drag?.id === item.reference.id ? drag.dx : 0}
               dragging={drag?.id === item.reference.id}
               subtitle={subtitleOf?.(item.reference) ?? item.reference.source}
+              res={res}
+              showLayers={showLayers}
               onStep={(delta) => step(item.reference.id, delta)}
             />
           ))}
@@ -428,9 +441,6 @@ export function CanvasView({
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-[var(--surface)]/90 px-3 py-1 text-[12px] text-[var(--muted)] shadow-sm ring-1 ring-[var(--border)] max-md:hidden">
-        {references.length} references · drag to move · swipe a stack to flip · click to open
-      </div>
     </div>
   );
 }
@@ -463,6 +473,9 @@ export function ToolButton({
   );
 }
 
+type Res = "full" | "md" | "sm";
+const RES_RANK: Record<Res, number> = { sm: 0, md: 1, full: 2 };
+
 const LAYER_OFFSETS = [
   { x: 0, y: 0, r: 0, s: 1 },
   { x: 9, y: 8, r: 2.2, s: 0.975 },
@@ -475,16 +488,25 @@ function CardStack({
   dragDx,
   dragging,
   subtitle,
+  res,
+  showLayers,
   onStep,
 }: {
   item: Placed;
   subtitle: string;
+  res: Res;
+  showLayers: boolean;
   index: number;
   dragDx: number;
   dragging: boolean;
   onStep: (delta: number) => void;
 }) {
   const { reference, x, y, w } = item;
+  // Never step down: an image already loaded at a larger size is kept when
+  // zooming out instead of fetching a smaller copy again.
+  const [best, setBest] = useState<Res>(res);
+  if (RES_RANK[res] > RES_RANK[best]) setBest(res);
+  const shown = RES_RANK[res] > RES_RANK[best] ? res : best;
   const screens = reference.screens.length
     ? reference.screens
     : reference.thumbnailUrl
@@ -498,10 +520,11 @@ function CardStack({
   // Layer 0 is the top card. Render only the few cards that can be seen, keyed
   // by screen so a flip animates the old top card into the back of the pile.
   const layers: { screenIndex: number; layer: number }[] = [];
-  for (let layer = 0; layer < Math.min(count, STACK_DEPTH); layer += 1) {
+  const depth = showLayers ? STACK_DEPTH : 1;
+  for (let layer = 0; layer < Math.min(count, depth); layer += 1) {
     layers.push({ screenIndex: (current + layer) % count, layer });
   }
-  if (count > STACK_DEPTH) {
+  if (showLayers && count > STACK_DEPTH) {
     layers.push({ screenIndex: (current - 1 + count) % count, layer: STACK_DEPTH });
   }
 
@@ -561,7 +584,12 @@ function CardStack({
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={screen.src}
+                  src={shown === "full" ? screen.src : canvasSrc(screen.src, shown)}
+                  onError={(event) => {
+                    // No small copy (e.g. a new local file): use the original.
+                    const img = event.currentTarget;
+                    if (img.src !== new URL(screen.src, location.href).href) img.src = screen.src;
+                  }}
                   alt={top ? `${name} — ${screen.label}` : ""}
                   draggable={false}
                   decoding="async"
