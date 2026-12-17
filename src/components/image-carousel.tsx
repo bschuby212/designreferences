@@ -107,9 +107,6 @@ export function ImageCarousel({
             <ChevronRight size={18} strokeWidth={2} />
           </button>
 
-          <div className="pointer-events-none absolute top-2 right-2 z-10 rounded-full bg-black/20 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text)]">
-            {clamped + 1} / {count}
-          </div>
         </>
       )}
     </div>
