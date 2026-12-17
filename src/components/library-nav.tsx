@@ -61,6 +61,22 @@ const SOURCE_ICONS: Record<string, Icon> = {
   Behance: Palette,
   Figma: PenTool,
   Mobbin: Smartphone,
+  Refero: Smartphone,
+  "Page Flows": Smartphone,
+  Screenlane: Smartphone,
+  "UI Sources": Smartphone,
+  Nicelydone: LayoutDashboard,
+  "Land-book": PanelTop,
+  "Lapa Ninja": PanelTop,
+  "One Page Love": PanelTop,
+  "SaaS Landing Page": PanelTop,
+  Godly: PanelTop,
+  Siteinspire: PanelTop,
+  "Minimal Gallery": PanelTop,
+  Httpster: PanelTop,
+  "Collect UI": Target,
+  Cosmos: Image,
+  Savee: Image,
   Awwwards: Award,
   Pinterest: Image,
   Website: Globe,
@@ -179,7 +195,7 @@ function SourceMenu({
         <div
           role="listbox"
           aria-label="Source"
-          className="absolute top-full left-0 z-30 mt-1 min-w-[11rem] rounded-md border border-[var(--border)] bg-[var(--surface)] py-1 shadow-sm"
+          className="absolute top-full left-0 z-30 mt-1 max-h-[min(70vh,28rem)] min-w-[11rem] overflow-y-auto overscroll-contain rounded-md border border-[var(--border)] bg-[var(--surface)] py-1 shadow-sm"
         >
           {["", ...SOURCE_TYPES].map((type) => {
             const value = type as SourceType | "";

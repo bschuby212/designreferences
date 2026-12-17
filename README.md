@@ -40,10 +40,27 @@ and long pages receive top, middle, and lower 1440 × 1080 viewport captures.
 Seeding is keyed to `SEED_REVISION`: when the seed data changes, seeded rows are
 replaced and references you added yourself (no `seedKey`) are left alone.
 
+## Importing from reference sites
+
+Paste a link from any of these and the preview fills in the title, screens,
+frame (phone or laptop) and category. The list lives in
+`src/lib/preview/sites.ts`; add a site there.
+
+| Kind | Sites |
+| --- | --- |
+| App & web flows | Mobbin, Refero, Page Flows, Screenlane, Nicelydone, UI Sources |
+| Landing pages & sites | Land-book, Lapa Ninja, One Page Love, SaaS Landing Page, Godly, Siteinspire, Minimal Gallery, Httpster, Awwwards |
+| Shots & moodboards | Dribbble, Behance, Collect UI, Cosmos, Savee, Pinterest, X, Figma |
+
+- Flow pages bring every step into the carousel (only images from the page's
+  own image host, so logos and avatars stay out).
+- A tall full-page capture is split into Top / Middle / Lower viewport frames,
+  like the seeded landing pages, so arrows, dots, swipe and keys page through it.
+
 ## Duplicates
 
-One thing, one card. A link is compared by what it points at (Dribbble shot,
-Behance project, Mobbin screen/flow ID, X post, Pin, Figma file and node), so
+One thing, one card. A link is compared by what it points at (the site's own
+item id where it has one: Dribbble shot, Land-book site, Mobbin or Refero ID …), so
 slugs, `www.`, trailing slashes and `utm_`/`ref` params don't make a second
 copy. Two references with the same lead screenshot are also the same thing.
 

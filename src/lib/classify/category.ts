@@ -1,3 +1,4 @@
+import { siteCategory } from "@/lib/preview/sites";
 import {
   CANONICAL_NAV_COLLECTIONS,
   DEFAULT_COLLECTIONS,
@@ -243,10 +244,11 @@ export function classifyReference(input: ClassifyInput): string[] {
     if (SIGNUP.test(input.title)) return allowed(["Web Sign-Up", ...hidden]);
     if (DASHBOARD.test(input.title)) return allowed(["Dashboards", ...hidden]);
     if (LANDING.test(input.title)) return allowed(["Web & Landing Pages", ...hidden]);
-    return [];
   }
 
-  return allowed(hidden);
+  const fromSite = siteCategory(input.url);
+  if (fromSite) return allowed([fromSite, ...hidden]);
+  return platform === "web" ? [] : allowed(hidden);
 }
 
 export function isCanonicalNavCollection(

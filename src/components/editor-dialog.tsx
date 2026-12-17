@@ -15,6 +15,7 @@ import { classifyReference, exclusiveCollectionNames } from "@/lib/classify/cate
 import type { LinkPreview } from "@/lib/preview/types";
 import { detectSource } from "@/lib/preview/detectSource";
 import { findDuplicate } from "@/lib/storage/duplicates";
+import { sliceFullPage } from "@/lib/preview/slicePage";
 import {
   CANONICAL_NAV_COLLECTIONS,
   type Aspect,
@@ -139,6 +140,7 @@ function EditorForm({
     existing?.screens ?? [],
   );
   const [aspect, setAspect] = useState<Aspect>(existing?.aspect ?? "landscape");
+  const [aspectTouched, setAspectTouched] = useState(false);
   const [screenUrl, setScreenUrl] = useState("");
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [thumbnail, setThumbnail] = useState<Blob | null>(
@@ -154,7 +156,8 @@ function EditorForm({
   const previewTitle = useRef(existing?.title ?? "");
   const urlRef = useRef<HTMLInputElement>(null);
   const blobPreview = useObjectUrl(thumbnail);
-  const previewUrl = blobPreview || thumbnailUrl || null;
+  // The first carousel frame, so a split full-page capture previews as its top.
+  const previewUrl = screens[0]?.src || blobPreview || thumbnailUrl || null;
   const duplicate =
     state.mode === "edit"
       ? undefined
@@ -196,7 +199,39 @@ function EditorForm({
         setThumbnailType(data.thumbnailType);
       }
       if (data.thumbnailUrl) setThumbnailUrl(data.thumbnailUrl);
-      if (data.screens?.length) {
+      const frame = !aspectTouched && data.aspect ? data.aspect : aspect;
+      if (frame !== aspect) setAspect(frame);
+      if (!categoryTouched) {
+        // Show where the link will land instead of whatever tab was open.
+        const name = exclusiveCollectionNames(
+          classifyReference({
+            title: data.title || "",
+            url: data.url || normalized,
+            notes,
+            aspect: frame,
+            screenLabels: [],
+          }),
+        ).find((candidate) =>
+          (CANONICAL_NAV_COLLECTIONS as readonly string[]).includes(candidate),
+        );
+        const id = collections.find((collection) => collection.name === name)?.id;
+        if (id) setCategoryId(id);
+      }
+      const frames =
+        data.fullPage && data.thumbnail
+          ? await sliceFullPage(base64ToBlob(data.thumbnail.data, data.thumbnail.mime))
+          : null;
+      if (frames) {
+        const labels = ["Top", "Middle", "Lower"];
+        const named = frames.map((src, index) => ({
+          src,
+          label: frames.length === 2 && index === 1 ? "Lower" : labels[index],
+        }));
+        setScreens((current) => [
+          ...named,
+          ...current.filter((screen) => screen.src.startsWith("data:") && !named.some((f) => f.src === screen.src)),
+        ]);
+      } else if (data.screens?.length) {
         setScreens((current) => {
           const next = [...current];
           for (const src of data.screens) {
@@ -405,7 +440,10 @@ function EditorForm({
           <Field label="Frame">
             <select
               value={aspect}
-              onChange={(e) => setAspect(e.target.value as Aspect)}
+              onChange={(e) => {
+                setAspectTouched(true);
+                setAspect(e.target.value as Aspect);
+              }}
               className={inputClass}
             >
               <option value="landscape">Landscape (web)</option>

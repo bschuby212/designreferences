@@ -1,4 +1,4 @@
-import type { SourceType, ThumbnailType } from "@/lib/storage/types";
+import type { Aspect, SourceType, ThumbnailType } from "@/lib/storage/types";
 
 export interface LinkPreview {
   title: string;
@@ -10,4 +10,8 @@ export interface LinkPreview {
   thumbnail: { mime: string; data: string } | null;
   thumbnailType: ThumbnailType;
   screens: string[];
+  /** Phone or laptop frame, when the site says which. */
+  aspect: Aspect | null;
+  /** The site serves one tall full-page capture that should be split into frames. */
+  fullPage?: boolean;
 }

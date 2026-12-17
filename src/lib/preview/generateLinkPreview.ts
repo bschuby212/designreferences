@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
 import { detectSource } from "./detectSource";
+import { cleanSiteTitle, siteAspect, siteFor } from "./sites";
 import type { LinkPreview } from "./types";
 import type { ThumbnailType } from "@/lib/storage/types";
 
@@ -212,12 +213,93 @@ async function tweetScreens(url: string) {
   }
 }
 
+const NOT_A_SCREEN =
+  /(logo|icon|favicon|avatar|profile|sprite|badge|emoji|placeholder|blur|flag|author|user[-_]?pic)|\.(svg|gif|ico)(\?|$)/i;
+const MAX_FLOW_SCREENS = 12;
+
+function imageIdentity(url: string) {
+  return url.split(/[?#]/)[0];
+}
+
+function largestFromSrcset(srcset: string | undefined, base: string) {
+  if (!srcset) return "";
+  const best = srcset
+    .split(",")
+    .map((part) => part.trim().split(/\s+/))
+    .map(([src, size]) => ({ src, size: parseFloat(size ?? "") || 1 }))
+    .sort((a, b) => b.size - a.size)[0];
+  return absUrl(best?.src, base);
+}
+
+/**
+ * Every screen of a flow page, in page order. Only images served from the
+ * same host as the page's own preview image count, which keeps avatars,
+ * logos and other site chrome out of the carousel.
+ */
+function flowScreensFromHtml(html: string, pageUrl: string, $: cheerio.CheerioAPI, lead: string) {
+  const found: string[] = [];
+  const add = (raw: string) => {
+    if (!raw || NOT_A_SCREEN.test(raw)) return;
+    const width = raw.match(/[?&](?:w|width)=(\d+)/)?.[1];
+    if (width && Number(width) < 300) return;
+    found.push(raw);
+  };
+  $('meta[property="og:image"], meta[name="og:image"]').each((_, el) =>
+    add(absUrl($(el).attr("content"), pageUrl)),
+  );
+  $("main img, article img, [role=main] img, body img").each((_, el) => {
+    const img = $(el);
+    add(largestFromSrcset(img.attr("srcset") ?? img.attr("data-srcset"), pageUrl) ||
+      absUrl(img.attr("src") ?? img.attr("data-src"), pageUrl));
+  });
+  // Screens listed in embedded JSON (often with escaped slashes) count too.
+  const unescaped = html.replace(/\\\//g, "/");
+  for (const match of unescaped.matchAll(/https?:\/\/[^"'\s)<>\\]+?\.(?:png|jpe?g|webp|avif)(?:\?[^"'\s)<>\\]*)?/gi)) {
+    add(match[0]);
+  }
+
+  let host = "";
+  try {
+    host = new URL(lead || found[0] || "").host;
+  } catch {
+    return [];
+  }
+  const seen = new Set<string>();
+  const screens: string[] = [];
+  for (const url of found) {
+    let sameHost = false;
+    try {
+      sameHost = new URL(url).host === host;
+    } catch {
+      continue;
+    }
+    const id = imageIdentity(url);
+    if (!sameHost || seen.has(id)) continue;
+    seen.add(id);
+    screens.push(url);
+    if (screens.length === MAX_FLOW_SCREENS) break;
+  }
+  return screens;
+}
+
 function withScreens(
-  preview: Omit<LinkPreview, "screens">,
+  preview: Omit<LinkPreview, "screens" | "aspect">,
   screens: string[],
 ): LinkPreview {
-  const unique = [...new Set(screens.filter(Boolean))];
-  return { ...preview, screens: unique };
+  const seen = new Set<string>();
+  const unique = screens.filter((src) => {
+    const id = src ? imageIdentity(src) : "";
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  return {
+    ...preview,
+    screens: unique,
+    aspect: siteAspect(preview.url),
+    // A flow's several screens are already frames; only a lone capture is split.
+    fullPage: Boolean(siteFor(preview.url)?.fullPage) && unique.length <= 1,
+  };
 }
 
 export async function generateLinkPreview(
@@ -232,6 +314,7 @@ export async function generateLinkPreview(
   }
 
   const source = detectSource(url);
+  const site = siteFor(url);
   const hostname = new URL(url).hostname.replace(/^www\./, "");
   const tweet = source === "X" ? await tweetScreens(url) : { title: "", photos: [] as string[] };
   const empty: LinkPreview = {
@@ -244,6 +327,7 @@ export async function generateLinkPreview(
     thumbnail: null,
     thumbnailType: "placeholder",
     screens: tweet.photos,
+    aspect: siteAspect(url),
   };
 
   let html = "";
@@ -272,6 +356,7 @@ export async function generateLinkPreview(
   }
 
   let title = tweet.title;
+  let flowScreens: string[] = [];
   let siteName = hostname;
   let favicon = empty.favicon;
   const candidates: Array<{ url: string; type: ThumbnailType }> = [];
@@ -292,7 +377,8 @@ export async function generateLinkPreview(
         meta($, "og:title", "twitter:title") ||
         $("title").first().text() ||
         "",
-    ).replace(/\s*\|\s*Mobbin.*$/i, "");
+    );
+    title = cleanSiteTitle(title);
     siteName = decodeEntities(meta($, "og:site_name") || hostname);
 
     const iconHref =
@@ -305,6 +391,11 @@ export async function generateLinkPreview(
       if (!candidates.some((item) => item.url === candidate.url)) {
         candidates.push(candidate);
       }
+    }
+    const path = new URL(url).pathname;
+    const singleScreen = /\/screens?\//i.test(path) && !/flow/i.test(path);
+    if (site?.flows && !singleScreen) {
+      flowScreens = flowScreensFromHtml(html, url, $, candidates[0]?.url ?? "");
     }
   }
 
@@ -322,7 +413,9 @@ export async function generateLinkPreview(
           thumbnail,
           thumbnailType: candidate.type,
         },
-        tweet.photos.length ? tweet.photos : [candidate.url],
+        tweet.photos.length
+          ? tweet.photos
+          : [candidate.url, ...flowScreens.filter((src) => imageIdentity(src) !== imageIdentity(candidate.url))],
       );
     }
   }
