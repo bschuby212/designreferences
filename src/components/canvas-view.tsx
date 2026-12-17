@@ -14,6 +14,7 @@ import {
 } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Reference } from "@/lib/storage/types";
+import IMAGE_RATIOS from "@/lib/storage/image-ratios.json";
 import { canvasSrc, cn, isMotionSrc, productName } from "@/lib/utils";
 
 /**
@@ -66,28 +67,40 @@ const DOT = 24;
 const SWIPE_PX = 56;
 const TAP_PX = 6;
 const STACK_DEPTH = 3;
-/** Above this zoom cards are big enough to want the full-size screenshot. */
-const FULL_RES_Z = 1.5;
+/** Full-size screenshots above this zoom at the latest (sooner on retina). */
+const FULL_RES_Z = 2;
 /** Below this zoom the cards behind the top one are too small to see. */
 const LAYERS_Z = 0.3;
 /** Below this zoom a 240px copy is plenty. */
 const SMALL_Z = 0.45;
 
-function cardSize(reference: Reference) {
-  if (reference.aspect === "portrait") {
-    return { w: PORTRAIT_W, h: Math.round((PORTRAIT_W * 19.5) / 9) };
-  }
-  return { w: COL_W, h: Math.round((COL_W * 3) / 4) };
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const KNOWN_RATIOS = IMAGE_RATIOS as Record<string, number>;
+
+/** Width / height of a screenshot, from the build-time list when we have it. */
+function knownRatio(src: string | undefined, measured: Record<string, number>) {
+  if (!src) return undefined;
+  const key = BASE_PATH && src.startsWith(BASE_PATH + "/") ? src.slice(BASE_PATH.length) : src;
+  return KNOWN_RATIOS[key] ?? measured[src];
+}
+
+/** Each card takes its top screenshot's real shape, so nothing is cropped. */
+function cardSize(reference: Reference, measured: Record<string, number>) {
+  const src = reference.screens[0]?.src ?? reference.thumbnailUrl ?? undefined;
+  const fallback = reference.aspect === "portrait" ? 9 / 19.5 : 4 / 3;
+  const ratio = Math.min(2.4, Math.max(0.42, knownRatio(src, measured) ?? fallback));
+  const w = ratio < 1 ? PORTRAIT_W : COL_W;
+  return { w, h: Math.round(w / ratio) };
 }
 
 /** Masonry into roughly square-ish columns, centred on the world origin. */
-function layout(references: Reference[]) {
+function layout(references: Reference[], measured: Record<string, number>) {
   const n = references.length;
   const cols = Math.max(2, Math.min(n, Math.round(Math.sqrt(n * 1.8))));
   const heights = new Array<number>(cols).fill(0);
   const placed: Placed[] = [];
   for (const reference of references) {
-    const { w, h } = cardSize(reference);
+    const { w, h } = cardSize(reference, measured);
     let col = 0;
     for (let i = 1; i < cols; i += 1) if (heights[i] < heights[col]) col = i;
     const x = col * (COL_W + GAP) + (COL_W - w) / 2;
@@ -140,7 +153,16 @@ export function CanvasView({
   const gesture = useRef<Gesture>({ kind: "idle" });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
 
-  const world = useMemo(() => layout(references), [references]);
+  // Shapes of images missing from the build-time list (new uploads), learned
+  // as they load.
+  const [measured, setMeasured] = useState<Record<string, number>>({});
+  const world = useMemo(() => layout(references, measured), [references, measured]);
+  const onMeasure = useCallback((src: string, ratio: number) => {
+    if (knownRatio(src, {}) !== undefined) return;
+    setMeasured((current) =>
+      current[src] && Math.abs(current[src] - ratio) < 0.01 ? current : { ...current, [src]: ratio },
+    );
+  }, []);
   const byId = useMemo(
     () => new Map(references.map((reference) => [reference.id, reference])),
     [references],
@@ -365,7 +387,11 @@ export function CanvasView({
     backgroundSize: `${dotSize}px ${dotSize}px`,
     backgroundPosition: `${camera.x}px ${camera.y}px`,
   };
-  const res: Res = camera.z >= FULL_RES_Z ? "full" : camera.z < SMALL_Z ? "sm" : "md";
+  // Full size once a 640px copy would be upscaled on this screen
+  // (about 107% zoom on retina, 213% on a 1x display), capped at FULL_RES_Z.
+  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+  const fullAt = Math.min(FULL_RES_Z, 640 / (COL_W * dpr));
+  const res: Res = camera.z >= fullAt ? "full" : camera.z < SMALL_Z ? "sm" : "md";
   const showLayers = camera.z >= LAYERS_Z;
 
   return (
@@ -397,6 +423,7 @@ export function CanvasView({
               dragDx={drag?.id === item.reference.id ? drag.dx : 0}
               dragging={drag?.id === item.reference.id}
               res={res}
+              onMeasure={onMeasure}
               showLayers={showLayers}
               onStep={(delta) => step(item.reference.id, delta)}
             />
@@ -463,11 +490,13 @@ function CardStack({
   dragging,
   res,
   showLayers,
+  onMeasure,
   onStep,
 }: {
   item: Placed;
   res: Res;
   showLayers: boolean;
+  onMeasure: (src: string, ratio: number) => void;
   index: number;
   dragDx: number;
   dragging: boolean;
@@ -557,6 +586,12 @@ function CardStack({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={shown === "full" ? screen.src : canvasSrc(screen.src, shown)}
+                  onLoad={(event) => {
+                    const img = event.currentTarget;
+                    if (top && img.naturalHeight) {
+                      onMeasure(screen.src, img.naturalWidth / img.naturalHeight);
+                    }
+                  }}
                   onError={(event) => {
                     // No small copy (e.g. a new local file): use the original.
                     const img = event.currentTarget;
