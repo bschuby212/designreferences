@@ -160,12 +160,18 @@ function Chip({
   );
 }
 
-function SourceMenu({
+export function SourceMenu({
   source,
   onChange,
+  chip = false,
+  iconOnly = false,
 }: {
   source: SourceType | "";
   onChange: (source: SourceType | "") => void;
+  /** Rounded dropdown chip for the floating bar. */
+  chip?: boolean;
+  /** Chip shows just the glyph (phones). */
+  iconOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(open, () => setOpen(false));
@@ -180,21 +186,29 @@ function SourceMenu({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "inline-flex h-10 items-center gap-1.5 px-2.5 text-[13px] whitespace-nowrap transition-colors",
-          source
-            ? "font-medium !text-[var(--text)]"
-            : "!text-[var(--muted)] hover:!text-[var(--text)]",
+          chip
+            ? "inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--hover)] px-3 text-[13px] font-medium whitespace-nowrap !text-[var(--text)] transition-colors hover:bg-[var(--chip-track)]"
+            : "inline-flex h-10 items-center gap-1.5 px-2.5 text-[13px] whitespace-nowrap transition-colors",
+          !chip &&
+            (source
+              ? "font-medium !text-[var(--text)]"
+              : "!text-[var(--muted)] hover:!text-[var(--text)]"),
+          chip && iconOnly && "px-2.5",
         )}
       >
         <SourceGlyph type={source} />
-        {label}
+        {!iconOnly && label}
         <ChevronDown size={12} strokeWidth={1.75} className="opacity-70" />
       </button>
       {open && (
         <div
           role="listbox"
           aria-label="Source"
-          className="absolute top-full left-0 z-30 mt-1 max-h-[min(70vh,28rem)] min-w-[11rem] overflow-y-auto overscroll-contain rounded-md border border-[var(--border)] bg-[var(--surface)] py-1 shadow-sm"
+          className={
+            chip
+              ? cn("absolute top-full left-0 z-40 mt-2 max-h-[min(70dvh,28rem)] min-w-[13rem] overflow-y-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1.5 shadow-lg", iconOnly && "right-0 left-auto")
+              : "absolute top-full left-0 z-30 mt-1 max-h-[min(70vh,28rem)] min-w-[11rem] overflow-y-auto overscroll-contain rounded-md border border-[var(--border)] bg-[var(--surface)] py-1 shadow-sm"
+          }
         >
           {["", ...SOURCE_TYPES].map((type) => {
             const value = type as SourceType | "";
@@ -228,14 +242,17 @@ function SourceMenu({
   );
 }
 
-function CategoryMenu({
+export function CategoryMenu({
   view,
   onViewChange,
   counts,
+  chip = false,
 }: {
   view: NavView;
   onViewChange: (view: NavView) => void;
   counts?: NavCounts;
+  /** Rounded dropdown chip for the floating bar. */
+  chip?: boolean;
 }) {
   const { collections } = useLibrary();
   const [open, setOpen] = useState(false);
@@ -263,7 +280,7 @@ function CategoryMenu({
   const label = active?.name ?? "Category";
 
   return (
-    <div className="relative min-w-0 flex-1" ref={ref}>
+    <div className={cn("relative min-w-0", chip ? "shrink" : "flex-1")} ref={ref}>
       <button
         type="button"
         aria-label="Category"
@@ -271,22 +288,34 @@ function CategoryMenu({
         aria-expanded={open}
         data-nav-label={active?.name}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-10 w-full min-w-0 items-center gap-1.5 px-2.5 text-[13px] font-medium !text-[var(--text)]"
+        className={cn(
+          chip
+            ? cn("inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--hover)] px-3 text-[13px] font-medium whitespace-nowrap !text-[var(--text)] transition-colors hover:bg-[var(--chip-track)]", "max-w-full min-w-0")
+            : "inline-flex h-10 w-full min-w-0 items-center gap-1.5 px-2.5 text-[13px] font-medium !text-[var(--text)]",
+        )}
       >
         <ActiveIcon size={14} strokeWidth={1.75} className="shrink-0" />
         <span className="min-w-0 truncate">{label}</span>
         {active && (
-          <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[var(--preview)] px-1.5 text-[10px] font-medium tabular-nums !text-[var(--text)]">
+          <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[var(--surface)] px-1.5 text-[10px] font-medium tabular-nums !text-[var(--text)]">
             {active.count}
           </span>
         )}
-        <ChevronDown size={12} strokeWidth={1.75} className="ml-auto shrink-0 opacity-70" />
+        <ChevronDown
+          size={12}
+          strokeWidth={1.75}
+          className={cn("shrink-0 opacity-70", !chip && "ml-auto")}
+        />
       </button>
       {open && (
         <div
           role="listbox"
           aria-label="Category"
-          className="absolute top-full left-0 z-30 mt-1 max-h-[70dvh] min-w-[12rem] w-full overflow-y-auto rounded-md border border-[var(--border)] bg-[var(--surface)] py-1 shadow-sm"
+          className={
+            chip
+              ? "absolute top-full left-0 z-40 mt-2 max-h-[min(70dvh,28rem)] min-w-[13rem] overflow-y-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1.5 shadow-lg"
+              : "absolute top-full left-0 z-30 mt-1 max-h-[70dvh] min-w-[12rem] w-full overflow-y-auto rounded-md border border-[var(--border)] bg-[var(--surface)] py-1 shadow-sm"
+          }
         >
           {items.map((collection) => {
             const selected = view.type === "collection" && view.id === collection.id;

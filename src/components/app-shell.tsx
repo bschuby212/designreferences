@@ -26,7 +26,7 @@ import { EditorDialog, type EditorState } from "./editor-dialog";
 import { DetailView, collectionNamesOf } from "./detail-view";
 import { CanvasView, ToolButton, type CanvasApi } from "./canvas-view";
 import { useBreakpoint } from "./hooks";
-import { LibraryNav } from "./library-nav";
+import { CategoryMenu, SourceMenu } from "./library-nav";
 import { useLibrary } from "./library-provider";
 import { Modal, Sheet } from "./sheet";
 import { IconButton, inputClass } from "./ui";
@@ -85,6 +85,7 @@ export function AppShell() {
     useLibrary();
   const breakpoint = useBreakpoint();
   const mobile = breakpoint === "mobile";
+  const compact = breakpoint !== "desktop";
 
   const mobileAppsId =
     collections.find((collection) => collection.name === "Mobile Apps")?.id ??
@@ -223,7 +224,7 @@ export function AppShell() {
 
   const zoomControls = (
     <div className="flex shrink-0 items-center gap-0.5" aria-label="Canvas zoom">
-      {!mobile && (
+      {!compact && (
         <>
           <ToolButton
             label={dots ? "Hide grid" : "Show grid"}
@@ -251,7 +252,7 @@ export function AppShell() {
       <ToolButton label="Zoom in" onClick={() => canvas.current?.zoomIn()}>
         <Plus size={15} strokeWidth={1.75} />
       </ToolButton>
-      {!mobile && (
+      {!compact && (
         <ToolButton label="Fit all" onClick={() => canvas.current?.fit()}>
           <Maximize size={15} strokeWidth={1.75} />
         </ToolButton>
@@ -260,12 +261,15 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--bg)]">
-        {mobile ? (
-          <header className="flex h-[var(--header-h)] items-center gap-0.5 border-b border-[var(--border)] bg-[var(--bg)] px-1 pt-[env(safe-area-inset-top)]">
-            {searchOpen ? (
+    <div className="relative flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--bg)]">
+        <div
+          data-testid="floating-bar"
+          className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center px-3 pt-[max(12px,env(safe-area-inset-top))]"
+        >
+          <div className="pointer-events-auto flex h-12 w-full max-w-[min(100%,58rem)] min-w-0 items-center gap-1 rounded-2xl bg-[var(--surface)]/92 p-1.5 shadow-[0_8px_30px_-10px_rgb(0_0_0/0.25)] ring-1 ring-black/6 backdrop-blur-md md:w-auto">
+            {mobile && searchOpen ? (
               <>
-                <IconButton label="Back" onClick={() => setSearchOpen(false)}>
+                <IconButton label="Close search" onClick={() => setSearchOpen(false)}>
                   <ArrowLeft size={16} strokeWidth={1.75} />
                 </IconButton>
                 <input
@@ -273,7 +277,7 @@ export function AppShell() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search references…"
-                  className={cn(inputClass, "h-10 border-transparent bg-transparent")}
+                  className={cn(inputClass, "h-9 min-w-0 flex-1 border-transparent bg-transparent")}
                 />
                 {search && (
                   <IconButton label="Clear" onClick={() => setSearch("")}>
@@ -283,65 +287,73 @@ export function AppShell() {
               </>
             ) : (
               <>
-                <div className="min-w-0 flex-1 px-3 text-[14px] font-medium tracking-tight">
-                  Library
-                </div>
-                {zoomControls}
-                <IconButton label="Search" onClick={() => setSearchOpen(true)}>
-                  <Search size={16} strokeWidth={1.75} />
-                </IconButton>
+                <CategoryMenu
+                  chip
+                  view={activeView}
+                  onViewChange={setView}
+                  counts={counts}
+                />
+                <SourceMenu
+                  chip
+                  iconOnly={mobile}
+                  source={filters.sources[0] ?? ""}
+                  onChange={(source: SourceType | "") =>
+                    setFilters({
+                      sources: source ? [source] : [],
+                      collectionIds: [],
+                      tags: [],
+                    })
+                  }
+                />
+                {mobile ? (
+                  <>
+                    <span className="min-w-0 flex-1" />
+                    <IconButton label="Search" onClick={() => setSearchOpen(true)}>
+                      <Search size={16} strokeWidth={1.75} />
+                    </IconButton>
+                  </>
+                ) : (
+                  <>
+                    <span className="mx-1 h-5 w-px shrink-0 bg-[var(--border)]" />
+                    <div className="relative w-40 min-w-0 shrink lg:w-64">
+                      <Search
+                        size={14}
+                        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--muted-2)]"
+                      />
+                      <input
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search references…"
+                        className={cn(
+                          inputClass,
+                          "h-9 rounded-full border-transparent bg-[var(--hover)] pl-8 focus:bg-[var(--surface)]",
+                        )}
+                      />
+                    </div>
+                    <span className="mx-1 h-5 w-px shrink-0 bg-[var(--border)]" />
+                    {zoomControls}
+                    <span className="mx-1 h-5 w-px shrink-0 bg-[var(--border)]" />
+                  </>
+                )}
                 <button
                   type="button"
                   aria-label="Add reference"
                   onClick={() => setEditor({ mode: "link" })}
-                  className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md px-2.5 text-[13px] font-medium text-[var(--text)] hover:bg-[var(--hover)]"
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-[var(--text)] px-3 text-[13px] font-medium !text-white hover:opacity-90"
                 >
-                  <Plus size={16} strokeWidth={1.75} />
-                  Add
+                  <Plus size={15} strokeWidth={2} />
+                  {!mobile && "Add"}
                 </button>
               </>
             )}
-          </header>
-        ) : (
-          <header className="flex h-[var(--header-h)] items-center gap-2 border-b border-[var(--border)] px-3">
-            <div className="relative min-w-0 flex-1">
-              <Search
-                size={14}
-                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--muted-2)]"
-              />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search references…"
-                className={cn(inputClass, "h-10 pl-8")}
-              />
-            </div>
-            {zoomControls}
-            <button
-              type="button"
-              aria-label="Add reference"
-              onClick={() => setEditor({ mode: "link" })}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-[var(--text)] hover:bg-[var(--hover)]"
-            >
-              <Plus size={16} strokeWidth={1.75} />
-              Add
-            </button>
-          </header>
-        )}
+          </div>
+        </div>
 
-        <LibraryNav
-          view={activeView}
-          onViewChange={setView}
-          counts={counts}
-          source={filters.sources[0] ?? ""}
-          onSourceChange={(source: SourceType | "") =>
-            setFilters({
-              sources: source ? [source] : [],
-              collectionIds: [],
-              tags: [],
-            })
-          }
-        />
+        {mobile && (
+          <div className="absolute right-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 rounded-2xl bg-[var(--surface)]/92 p-1 shadow-[0_8px_30px_-10px_rgb(0_0_0/0.25)] ring-1 ring-black/6 backdrop-blur-md">
+            {zoomControls}
+          </div>
+        )}
 
         <div className="flex min-h-0 flex-1">
           <div

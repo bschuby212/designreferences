@@ -168,7 +168,7 @@ export function CanvasView({
     centred.current = layoutKey;
     const z = size.w < 640 ? 0.5 : 0.75;
      
-    setCamera({ x: size.w / 2, y: size.h / 2, z });
+    setCamera({ x: size.w / 2, y: size.h / 2 + 30, z });
   }, [layoutKey, size]);
 
   const zoomAt = useCallback((factor: number, sx: number, sy: number) => {
