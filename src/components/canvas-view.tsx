@@ -612,12 +612,6 @@ function CardStack({
             >
               <ChevronRight size={16} />
             </button>
-            <span
-              data-testid="stack-count"
-              className="pointer-events-none absolute right-2 bottom-2 z-20 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium tabular-nums text-white"
-            >
-              {current + 1}/{count}
-            </span>
           </>
         )}
       </div>
