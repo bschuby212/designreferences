@@ -34,6 +34,7 @@ async function run() {
   await repository.seedIfEmpty();
   await repository.mergeDuplicateCollections();
   await repository.syncCanonicalCollections();
+  await repository.mergeDuplicateReferences();
 
   const storedRevision = await repository.getMeta(REVISION_KEY);
   const seededCount = await repository.countSeededReferences();
@@ -70,4 +71,6 @@ async function run() {
 
   await repository.replaceSeededReferences(inputs);
   await repository.setMeta(REVISION_KEY, SEED_REVISION);
+  // A link the user saved may now also be a seed; keep one card.
+  await repository.mergeDuplicateReferences();
 }

@@ -147,7 +147,7 @@ const stored = await page.evaluate(async () => {
 });
 
 const seeded = stored.filter((reference) => reference.seedKey);
-check("restored seeded reference count", seeded.length === 293, `${seeded.length}`);
+check("restored seeded reference count", seeded.length === 281, `${seeded.length}`);
 check(
   "every restored reference has a unique URL",
   new Set(seeded.map((reference) => reference.url)).size === seeded.length,
@@ -170,7 +170,7 @@ check(
 );
 check(
   "meaningful multi-image references remain",
-  seeded.filter((reference) => reference.images > 1).length === 154,
+  seeded.filter((reference) => reference.images > 1).length === 142,
   `${seeded.filter((reference) => reference.images > 1).length}`,
 );
 check(
@@ -227,8 +227,22 @@ check(
 );
 check(
   "Mobile Apps membership excludes onboarding",
-  seeded.filter((reference) => reference.categories.includes("Mobile Apps")).length === 60,
+  // 48 after the carousel clones were collapsed to one card per app.
+  seeded.filter((reference) => reference.categories.includes("Mobile Apps")).length === 48,
   `${seeded.filter((reference) => reference.categories.includes("Mobile Apps")).length}`,
+);
+check(
+  "no two references show the same screens",
+  (() => {
+    const sets = seeded.map((reference) => [...reference.sources].sort().join("|"));
+    return new Set(sets).size === sets.length;
+  })(),
+  "",
+);
+check(
+  "no two references share a title",
+  new Set(seeded.map((reference) => reference.title.toLowerCase())).size === seeded.length,
+  "",
 );
 check(
   "Mobile Onboarding membership stays at 50",

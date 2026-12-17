@@ -14,6 +14,7 @@ import {
 import { classifyReference, exclusiveCollectionNames } from "@/lib/classify/category";
 import type { LinkPreview } from "@/lib/preview/types";
 import { detectSource } from "@/lib/preview/detectSource";
+import { findDuplicate } from "@/lib/storage/duplicates";
 import {
   CANONICAL_NAV_COLLECTIONS,
   type Aspect,
@@ -50,6 +51,8 @@ interface EditorDialogProps {
   defaultCollectionIds?: string[];
   onClose: () => void;
   onSaved: (id: string) => void;
+  /** Show a reference that is already in the library instead of adding it again. */
+  onOpenExisting?: (id: string) => void;
 }
 
 export function EditorDialog({
@@ -57,6 +60,7 @@ export function EditorDialog({
   defaultCollectionIds = [],
   onClose,
   onSaved,
+  onOpenExisting,
 }: EditorDialogProps) {
   const breakpoint = useBreakpoint();
   const mobile = breakpoint === "mobile";
@@ -69,6 +73,7 @@ export function EditorDialog({
       defaultCollectionIds={defaultCollectionIds}
       onClose={onClose}
       onSaved={onSaved}
+      onOpenExisting={onOpenExisting}
     />
   ) : null;
 
@@ -99,11 +104,13 @@ function EditorForm({
   defaultCollectionIds,
   onClose,
   onSaved,
+  onOpenExisting,
 }: {
   state: EditorState;
   defaultCollectionIds: string[];
   onClose: () => void;
   onSaved: (id: string) => void;
+  onOpenExisting?: (id: string) => void;
 }) {
   const { collections, references, createReference, updateReference } =
     useLibrary();
@@ -148,6 +155,16 @@ function EditorForm({
   const urlRef = useRef<HTMLInputElement>(null);
   const blobPreview = useObjectUrl(thumbnail);
   const previewUrl = blobPreview || thumbnailUrl || null;
+  const duplicate =
+    state.mode === "edit"
+      ? undefined
+      : findDuplicate(references, { url, screens, thumbnailUrl });
+
+  function openExisting() {
+    if (!duplicate) return;
+    onClose();
+    onOpenExisting?.(duplicate.id);
+  }
 
   useEffect(() => {
     if (state.mode !== "edit") {
@@ -338,6 +355,27 @@ function EditorForm({
           />
         </Field>
 
+        {duplicate && (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--hover)] px-3 py-2 text-[12px]"
+          >
+            <span className="min-w-0 flex-1 text-[var(--muted)]">
+              Already in your library as{" "}
+              <span className="font-medium text-[var(--text)]">{duplicate.title}</span>.
+            </span>
+            {onOpenExisting && (
+              <button
+                type="button"
+                onClick={openExisting}
+                className="shrink-0 font-medium underline underline-offset-2"
+              >
+                Open it
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="Title">
             <input
@@ -487,13 +525,26 @@ function EditorForm({
 
       <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         <GhostButton onClick={onClose}>Cancel</GhostButton>
-        <PrimaryButton
-          className="shrink-0 px-5 disabled:opacity-100"
-          disabled={!canSave || saving}
-          onClick={() => void save()}
-        >
-          {saving ? "Saving…" : "Save"}
-        </PrimaryButton>
+        {duplicate ? (
+          <>
+            <GhostButton disabled={!canSave || saving} onClick={() => void save()}>
+              {saving ? "Saving…" : "Add anyway"}
+            </GhostButton>
+            {onOpenExisting && (
+              <PrimaryButton className="shrink-0 px-5" onClick={openExisting}>
+                Open existing
+              </PrimaryButton>
+            )}
+          </>
+        ) : (
+          <PrimaryButton
+            className="shrink-0 px-5 disabled:opacity-100"
+            disabled={!canSave || saving}
+            onClick={() => void save()}
+          >
+            {saving ? "Saving…" : "Save"}
+          </PrimaryButton>
+        )}
       </div>
     </div>
   );

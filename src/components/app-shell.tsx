@@ -413,6 +413,7 @@ export function AppShell() {
         }
         onClose={() => setEditor(null)}
         onSaved={() => undefined}
+        onOpenExisting={openDetail}
       />
     </div>
   );

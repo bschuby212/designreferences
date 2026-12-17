@@ -6,7 +6,8 @@ import {
   isSignupContent,
   resolveAllowedCollectionName,
 } from "../classify/category";
-import { now, normalizeUrl, uid } from "../utils";
+import { imageAssetKey, now, referenceKey, uid } from "../utils";
+import { duplicateGroups } from "./duplicates";
 import { getDb } from "./indexeddb";
 import {
   CANONICAL_NAV_COLLECTIONS,
@@ -20,8 +21,8 @@ import {
 } from "./types";
 
 function mergeScreens(a: ReferenceScreen[], b: ReferenceScreen[]) {
-  const seen = new Set(a.map((screen) => screen.src));
-  return [...a, ...b.filter((screen) => !seen.has(screen.src))];
+  const seen = new Set(a.map((screen) => imageAssetKey(screen.src) || screen.src));
+  return [...a, ...b.filter((screen) => !seen.has(imageAssetKey(screen.src) || screen.src))];
 }
 
 function toReference(
@@ -74,6 +75,7 @@ export interface LibraryRepository {
   ensureCollections(names: string[]): Promise<Collection[]>;
   syncCanonicalCollections(): Promise<void>;
   mergeDuplicateCollections(): Promise<number>;
+  mergeDuplicateReferences(): Promise<number>;
   replaceSeededReferences(inputs: CreateReferenceInput[]): Promise<number>;
   countSeededReferences(): Promise<number>;
   getMeta(key: string): Promise<string | null>;
@@ -380,37 +382,6 @@ export const indexedDbRepository: LibraryRepository = {
         await db.collections.delete(source.id);
       }
 
-      const grouped = new Map<string, ReferenceRecord[]>();
-      for (const record of await db.references.toArray()) {
-        const key = normalizeUrl(record.url);
-        if (!key) continue;
-        const list = grouped.get(key) ?? [];
-        list.push(record);
-        grouped.set(key, list);
-      }
-      for (const group of grouped.values()) {
-        if (group.length < 2) continue;
-        group.sort((a, b) => {
-          const seeded = Number(Boolean(b.seedKey)) - Number(Boolean(a.seedKey));
-          if (seeded) return seeded;
-          return a.createdAt - b.createdAt;
-        });
-        const survivor = group[0];
-        let screens = survivor.screens ?? [];
-        let collectionIds = [...(survivor.collectionIds ?? [])];
-        for (const extra of group.slice(1)) {
-          const overlap = (extra.collectionIds ?? []).some((id) =>
-            collectionIds.includes(id),
-          );
-          if (!overlap) continue;
-          screens = mergeScreens(screens, extra.screens ?? []);
-          collectionIds = [...new Set([...collectionIds, ...(extra.collectionIds ?? [])])];
-          await db.references.delete(extra.id);
-          await db.thumbnails.delete(extra.id);
-        }
-        await db.references.update(survivor.id, { screens, collectionIds });
-      }
-
       const exclusiveMap = await byName();
       const appsId = exclusiveMap.get("mobile apps")?.id;
       const onboardingId = exclusiveMap.get("mobile onboarding")?.id;
@@ -511,11 +482,23 @@ export const indexedDbRepository: LibraryRepository = {
         const seeded = await getDb()
           .references.filter((record) => Boolean(record.seedKey))
           .toArray();
+        // Favorites, notes and tags the user put on seeded references survive
+        // a reseed. Matched by seed key, or by URL for keys that were retired.
+        const carried = new Map<string, Pick<ReferenceRecord, "favorite" | "notes" | "tags">>();
+        for (const record of seeded) {
+          const state = { favorite: record.favorite, notes: record.notes, tags: record.tags };
+          carried.set(`key:${record.seedKey}`, state);
+          const urlKey = referenceKey(record.url);
+          if (urlKey && !carried.has(`url:${urlKey}`)) carried.set(`url:${urlKey}`, state);
+        }
         for (const record of seeded) {
           await getDb().references.delete(record.id);
           await getDb().thumbnails.delete(record.id);
         }
-        const records: ReferenceRecord[] = sanitized.map((input, index) => ({
+        const records: ReferenceRecord[] = sanitized.map((input, index) => {
+          const previous =
+            carried.get(`key:${input.seedKey}`) ?? carried.get(`url:${referenceKey(input.url)}`);
+          return {
           id: uid(),
           title: input.title,
           url: input.url,
@@ -526,17 +509,68 @@ export const indexedDbRepository: LibraryRepository = {
           screens: input.screens ?? [],
           aspect: input.aspect ?? null,
           seedKey: input.seedKey ?? null,
-          tags: input.tags,
-          notes: input.notes,
-          favorite: input.favorite ?? false,
+          tags: [...new Set([...input.tags, ...(previous?.tags ?? [])])],
+          notes: previous?.notes || input.notes,
+          favorite: previous?.favorite || (input.favorite ?? false),
           // Keep the authored order stable in a "newest first" gallery.
           createdAt: timestamp + index,
           updatedAt: timestamp + index,
-        }));
+          };
+        });
         await getDb().references.bulkPut(records);
         return records.length;
       },
     );
+  },
+
+  /**
+   * Folds references that point at the same thing (same link once slugs and
+   * tracking params are ignored, or the same lead screenshot) into one card.
+   * A seeded copy wins so the seed set stays whole; the others' favorite,
+   * notes, tags, screens and categories are kept on it.
+   */
+  async mergeDuplicateReferences() {
+    const db = getDb();
+    return db.transaction("rw", db.references, db.thumbnails, db.collections, async () => {
+      let removed = 0;
+      for (const group of duplicateGroups(await db.references.toArray())) {
+        group.sort((a, b) => {
+          const seeded = Number(Boolean(b.seedKey)) - Number(Boolean(a.seedKey));
+          return seeded || a.createdAt - b.createdAt;
+        });
+        const [survivor, ...extras] = group;
+        let screens = survivor.screens ?? [];
+        const collectionIds = [...(survivor.collectionIds ?? [])];
+        const tags = [...(survivor.tags ?? [])];
+        const notes = survivor.notes ? [survivor.notes] : [];
+        let favorite = survivor.favorite;
+        for (const extra of extras) {
+          screens = mergeScreens(screens, extra.screens ?? []);
+          collectionIds.push(...(extra.collectionIds ?? []));
+          tags.push(...(extra.tags ?? []));
+          if (extra.notes && !notes.includes(extra.notes)) notes.push(extra.notes);
+          favorite ||= extra.favorite;
+          // A user's own upload is worth keeping when the survivor has none.
+          if (!survivor.seedKey && extra.thumbnailType === "upload") {
+            const blob = await db.thumbnails.get(extra.id);
+            if (blob && !(await db.thumbnails.get(survivor.id))) {
+              await db.thumbnails.put({ id: survivor.id, blob: blob.blob });
+            }
+          }
+          await db.references.delete(extra.id);
+          await db.thumbnails.delete(extra.id);
+          removed += 1;
+        }
+        await db.references.update(survivor.id, {
+          screens,
+          collectionIds: await exclusiveCollectionIds(collectionIds),
+          tags: [...new Set(tags)],
+          notes: notes.join("\n\n"),
+          favorite,
+        });
+      }
+      return removed;
+    });
   },
 
   async countSeededReferences() {

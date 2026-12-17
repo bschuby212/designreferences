@@ -20,7 +20,7 @@ export interface ExampleSeed {
   aspect: "portrait" | "landscape";
 }
 
-export const SEED_REVISION = "2026-08-mobile-apps-carousel";
+export const SEED_REVISION = "2026-12-dedupe";
 
 export const EXAMPLE_SEEDS: ExampleSeed[] = [
   {
@@ -63,20 +63,6 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
     aspect: "portrait",
   },
   {
-    key: "original-6e369d44-185d-4982-8338-595f17137ef7",
-    title: "Airbnb iOS Stay details",
-    url: "https://mobbin.com/explore/screens/6e369d44-185d-4982-8338-595f17137ef7",
-    collections: ["Mobile Apps"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/635a40ab-8e16-424b-992b-c3a01399876c.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/e559daab-c66b-4fe7-90bf-d4fd3e2c38dd.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-    ],
-    tags: ["mobile", "ios"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
     key: "original-cdac2fc5-ef88-4fe4-b4b3-9850455f99c0",
     title: "Grab iOS Grab Homepage",
     url: "https://mobbin.com/explore/screens/cdac2fc5-ef88-4fe4-b4b3-9850455f99c0",
@@ -108,24 +94,6 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
     aspect: "portrait",
   },
   {
-    key: "original-5ec30559-be5a-491e-b563-a87fa1160e42",
-    title: "Revolut iOS Screen",
-    url: "https://mobbin.com/explore/screens/5ec30559-be5a-491e-b563-a87fa1160e42",
-    collections: ["Mobile Apps"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/4283eb77-8be8-4013-9478-b3b04bfb0f5a.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/c8ab131c-6be3-4d6e-9cfd-6f99301e4e2b.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/fb12ee8d-4a22-4e50-bf62-3ee02e917d2e.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 3" },
-      { src: "/screens/revolut-ios-screens/01.webp", label: "Screen 4" },
-      { src: "/screens/revolut-ios-screens/02.webp", label: "Screen 5" },
-      { src: "/screens/revolut-ios-screens/03.webp", label: "Screen 6" },
-    ],
-    tags: ["mobile", "ios"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
     key: "original-c94010cd-efc6-4ab5-95fe-70d79a8f59cc",
     title: "Wise iOS Account Summary",
     url: "https://mobbin.com/explore/screens/c94010cd-efc6-4ab5-95fe-70d79a8f59cc",
@@ -145,24 +113,6 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
     collections: ["Mobile Apps"],
     screens: [
       { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/e57e5ed3-3f08-4d31-a927-a6f95c544c77.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-    ],
-    tags: ["mobile", "ios"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
-    key: "original-a2e597fa-50af-426b-93ba-5726fc0ef3da",
-    title: "Revolut iOS Screen",
-    url: "https://mobbin.com/explore/screens/a2e597fa-50af-426b-93ba-5726fc0ef3da",
-    collections: ["Mobile Apps"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/fb12ee8d-4a22-4e50-bf62-3ee02e917d2e.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/c8ab131c-6be3-4d6e-9cfd-6f99301e4e2b.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/4283eb77-8be8-4013-9478-b3b04bfb0f5a.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 3" },
-      { src: "/screens/revolut-ios-screens/01.webp", label: "Screen 4" },
-      { src: "/screens/revolut-ios-screens/02.webp", label: "Screen 5" },
-      { src: "/screens/revolut-ios-screens/03.webp", label: "Screen 6" },
     ],
     tags: ["mobile", "ios"],
     notes: "",
@@ -274,20 +224,6 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
     collections: ["Mobile Apps"],
     screens: [
       { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/8d54f89a-95aa-4a5c-a6c2-721b0eed183d.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-    ],
-    tags: ["mobile", "ios"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
-    key: "original-93e9257c-dbcc-4867-8751-c685d4560eed",
-    title: "Uber iOS Main Screen",
-    url: "https://mobbin.com/explore/screens/93e9257c-dbcc-4867-8751-c685d4560eed",
-    collections: ["Mobile Apps"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/b6da182a-07e3-47fa-b0f0-268414d507ae.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/742aa589-e2f6-4fad-b104-9373901963d5.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
     ],
     tags: ["mobile", "ios"],
     notes: "",
@@ -736,7 +672,7 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
   },
   {
     key: "original-7291bae9-7b5a-4b40-a911-316447f4437c",
-    title: "Revolut iOS Onboarding Flow",
+    title: "Revolut iOS Sign-Up Flow",
     url: "https://mobbin.com/explore/flows/7291bae9-7b5a-4b40-a911-316447f4437c",
     collections: ["Mobile Onboarding"],
     screens: [
@@ -790,11 +726,10 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
   },
   {
     key: "original-835f959d-7928-45a7-a4f7-fdec964e7270",
-    title: "Revolut iOS Onboarding Flow",
+    title: "Revolut iOS Identity Verification Flow",
     url: "https://mobbin.com/explore/flows/835f959d-7928-45a7-a4f7-fdec964e7270",
     collections: ["Mobile Onboarding"],
     screens: [
-      { src: "/screens/revolut-ios-flow-5/01.webp", label: "Flow screen 1" },
       { src: "/screens/revolut-ios-flow-5/02.webp", label: "Flow screen 2" },
       { src: "/screens/revolut-ios-flow-5/03.webp", label: "Flow screen 3" },
       { src: "/screens/revolut-ios-flow-5/04.webp", label: "Flow screen 4" },
@@ -1656,7 +1591,7 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
   },
   {
     key: "original-f9d28f9e-35f4-45c3-8817-81471c56100c",
-    title: "Pinterest iOS Screen",
+    title: "Pinterest iOS App Screens",
     url: "https://mobbin.com/explore/screens/f9d28f9e-35f4-45c3-8817-81471c56100c",
     collections: ["Mobile Apps", "Motion"],
     screens: [
@@ -1702,7 +1637,7 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
   },
   {
     key: "original-4f4cad1c-c29a-48d7-b3ac-6524ff40d44d",
-    title: "Speak iOS Screen",
+    title: "Speak iOS App Screens",
     url: "https://mobbin.com/explore/screens/4f4cad1c-c29a-48d7-b3ac-6524ff40d44d",
     collections: ["Mobile Apps", "Motion"],
     screens: [
@@ -1742,42 +1677,12 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
     aspect: "portrait",
   },
   {
-    key: "original-93063456-6a49-4534-a80c-7a65c0738be3",
-    title: "Speak iOS Screen",
-    url: "https://mobbin.com/explore/screens/93063456-6a49-4534-a80c-7a65c0738be3",
-    collections: ["Mobile Apps", "Motion"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/c9603dfe-a984-476e-a72e-e705468e4b45.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/53bd6fa2-58d8-46c3-9132-aaec89b4ef45.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/219e07aa-6e2a-47a3-ba58-e1ba2831c949.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 3" },
-    ],
-    tags: ["motion"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
     key: "original-517e42e1-b03a-4ec3-86bc-49c241f35c52",
     title: "Apple Wallet iOS Screen",
     url: "https://mobbin.com/explore/screens/517e42e1-b03a-4ec3-86bc-49c241f35c52",
     collections: ["Mobile Apps", "Motion"],
     screens: [
       { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/766d99c8-4bed-4836-aa92-6c7eb9df3943.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-    ],
-    tags: ["motion"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
-    key: "original-4a2727b7-3557-4a7a-990e-d4dc3fcaf88a",
-    title: "Speak iOS Screen",
-    url: "https://mobbin.com/explore/screens/4a2727b7-3557-4a7a-990e-d4dc3fcaf88a",
-    collections: ["Mobile Apps", "Motion"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/219e07aa-6e2a-47a3-ba58-e1ba2831c949.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/53bd6fa2-58d8-46c3-9132-aaec89b4ef45.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/c9603dfe-a984-476e-a72e-e705468e4b45.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 3" },
     ],
     tags: ["motion"],
     notes: "",
@@ -1798,44 +1703,6 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
     aspect: "portrait",
   },
   {
-    key: "original-2ded248b-fdd1-4ede-80c6-0d6a45b9f033",
-    title: "Pinterest iOS Screen",
-    url: "https://mobbin.com/explore/screens/2ded248b-fdd1-4ede-80c6-0d6a45b9f033",
-    collections: ["Mobile Apps", "Motion"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/fbc2d9c4-077f-4f3b-be55-98ba25d82fcf.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/66d3fbcf-7ff4-4c2c-b2fe-8d0f37dfb5be.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/bee11c38-0a5b-4705-ae32-0ca52a135a90.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 3" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/15308156-3019-4193-92cb-896b8a0ea887.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 4" },
-      { src: "/screens/pinterest-ios-screens/01.webp", label: "Screen 5" },
-      { src: "/screens/pinterest-ios-screens/02.webp", label: "Screen 6" },
-      { src: "/screens/pinterest-ios-screens/03.webp", label: "Screen 7" },
-      { src: "/screens/pinterest-ios-screens/04.webp", label: "Screen 8" },
-    ],
-    tags: ["motion"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
-    key: "original-e38617af-a063-47db-9a6b-b36214b76473",
-    title: "Uber Eats iOS Screen",
-    url: "https://mobbin.com/explore/screens/e38617af-a063-47db-9a6b-b36214b76473",
-    collections: ["Mobile Apps", "Motion"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/145b0a34-0519-43e6-8feb-ca8ff46576a8.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/ac033857-5a87-4b96-9a11-11ae00c7e545.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/5766beb9-e8a5-4856-8436-0138dd5ebf36.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 3" },
-      { src: "/screens/uber-eats-ios-screens/01.webp", label: "Screen 4" },
-      { src: "/screens/uber-eats-ios-screens/02.webp", label: "Screen 5" },
-      { src: "/screens/uber-eats-ios-screens/03.webp", label: "Screen 6" },
-    ],
-    tags: ["motion"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
     key: "original-3023715f-a48a-4581-a866-fadce01bea57",
     title: "Yazio iOS Screen",
     url: "https://mobbin.com/explore/screens/3023715f-a48a-4581-a866-fadce01bea57",
@@ -1849,66 +1716,8 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
     aspect: "portrait",
   },
   {
-    key: "original-fcf4e186-7362-49fc-a4a4-dbaf9fb43357",
-    title: "Pinterest iOS Screen",
-    url: "https://mobbin.com/explore/screens/fcf4e186-7362-49fc-a4a4-dbaf9fb43357",
-    collections: ["Mobile Apps", "Motion"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/bee11c38-0a5b-4705-ae32-0ca52a135a90.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/66d3fbcf-7ff4-4c2c-b2fe-8d0f37dfb5be.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/fbc2d9c4-077f-4f3b-be55-98ba25d82fcf.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 3" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/15308156-3019-4193-92cb-896b8a0ea887.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 4" },
-      { src: "/screens/pinterest-ios-screens/01.webp", label: "Screen 5" },
-      { src: "/screens/pinterest-ios-screens/02.webp", label: "Screen 6" },
-      { src: "/screens/pinterest-ios-screens/03.webp", label: "Screen 7" },
-      { src: "/screens/pinterest-ios-screens/04.webp", label: "Screen 8" },
-    ],
-    tags: ["motion"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
-    key: "original-6a6dafe3-26e7-42f3-bab4-9bc685eb1c90",
-    title: "Pinterest iOS Screen",
-    url: "https://mobbin.com/explore/screens/6a6dafe3-26e7-42f3-bab4-9bc685eb1c90",
-    collections: ["Mobile Apps", "Motion"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/15308156-3019-4193-92cb-896b8a0ea887.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/66d3fbcf-7ff4-4c2c-b2fe-8d0f37dfb5be.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/fbc2d9c4-077f-4f3b-be55-98ba25d82fcf.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 3" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/bee11c38-0a5b-4705-ae32-0ca52a135a90.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 4" },
-      { src: "/screens/pinterest-ios-screens/01.webp", label: "Screen 5" },
-      { src: "/screens/pinterest-ios-screens/02.webp", label: "Screen 6" },
-      { src: "/screens/pinterest-ios-screens/03.webp", label: "Screen 7" },
-      { src: "/screens/pinterest-ios-screens/04.webp", label: "Screen 8" },
-    ],
-    tags: ["motion"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
-    key: "original-022a1abd-42ba-420b-813c-78d1ca65860b",
-    title: "Uber Eats iOS Screen",
-    url: "https://mobbin.com/explore/screens/022a1abd-42ba-420b-813c-78d1ca65860b",
-    collections: ["Mobile Apps", "Motion"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/5766beb9-e8a5-4856-8436-0138dd5ebf36.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/ac033857-5a87-4b96-9a11-11ae00c7e545.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/145b0a34-0519-43e6-8feb-ca8ff46576a8.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 3" },
-      { src: "/screens/uber-eats-ios-screens/01.webp", label: "Screen 4" },
-      { src: "/screens/uber-eats-ios-screens/02.webp", label: "Screen 5" },
-      { src: "/screens/uber-eats-ios-screens/03.webp", label: "Screen 6" },
-    ],
-    tags: ["motion"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
     key: "original-f9f50b35-1ac9-4dd3-b06d-9b328c996fc1",
-    title: "Mimo iOS Screen",
+    title: "Mimo iOS App Screens",
     url: "https://mobbin.com/explore/screens/f9f50b35-1ac9-4dd3-b06d-9b328c996fc1",
     collections: ["Mobile Apps", "Motion"],
     screens: [
@@ -1927,20 +1736,6 @@ export const EXAMPLE_SEEDS: ExampleSeed[] = [
     collections: ["Mobile Apps", "Motion"],
     screens: [
       { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/137f8a37-1602-41dc-88b2-e102ba12f810.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-    ],
-    tags: ["motion"],
-    notes: "",
-    source: "Mobbin",
-    aspect: "portrait",
-  },
-  {
-    key: "original-6b7f1157-df70-41b5-9880-16c8e8f1f562",
-    title: "Mimo iOS Screen",
-    url: "https://mobbin.com/explore/screens/6b7f1157-df70-41b5-9880-16c8e8f1f562",
-    collections: ["Mobile Apps", "Motion"],
-    screens: [
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/3400fa6e-ef89-4104-9cdc-bf7bf20f857f.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Reference" },
-      { src: "https://bytescale.mobbin.com/FW25bBB/image/mobbin.com/prod/content/app_screens/d750714e-e727-44b9-a9fb-8895c53c0c96.png?f=png&w=1920&q=50&fit=shrink-cover", label: "Screen 2" },
     ],
     tags: ["motion"],
     notes: "",

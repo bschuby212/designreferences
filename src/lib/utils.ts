@@ -28,6 +28,55 @@ export function normalizeUrl(input: string) {
   }
 }
 
+const TRACKING_PARAMS = /^(utm_.*|ref|ref_src|ref_url|source|fbclid|gclid|igshid|si|s|t|mc_cid|mc_eid)$/i;
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+/**
+ * What a link points at, so the same shot pasted twice is recognised even
+ * when the slug, tracking params, "www." or a trailing slash differ.
+ * Returns "" for anything that is not a URL.
+ */
+export function referenceKey(input: string | null | undefined) {
+  const normalized = normalizeUrl(input ?? "");
+  if (!normalized) return "";
+  const url = new URL(normalized);
+  const host = url.hostname.replace(/^(www|m|mobile)\./, "").toLowerCase();
+  const path = url.pathname.replace(/\/+$/, "");
+  const match = (re: RegExp) => path.match(re)?.[1];
+
+  if (host.endsWith("mobbin.com")) {
+    const id = path.match(UUID)?.[0];
+    if (id) return `mobbin:${id.toLowerCase()}${url.hash ? url.hash.toLowerCase() : ""}`;
+  }
+  if (host === "dribbble.com") {
+    const id = match(/\/shots\/(\d+)/);
+    if (id) return `dribbble:${id}`;
+  }
+  if (host === "behance.net") {
+    const id = match(/\/gallery\/(\d+)/);
+    if (id) return `behance:${id}`;
+  }
+  if (host.startsWith("pinterest.") || host === "pin.it") {
+    const id = match(/\/pin\/(\d+)/);
+    if (id) return `pinterest:${id}`;
+  }
+  if (host === "x.com" || host === "twitter.com") {
+    const id = match(/\/status\/(\d+)/);
+    if (id) return `x:${id}`;
+  }
+  if (host === "figma.com") {
+    const id = match(/\/(?:file|design|proto|community\/file)\/([A-Za-z0-9]+)/);
+    if (id) return `figma:${id}${url.searchParams.get("node-id") ? `#${url.searchParams.get("node-id")}` : ""}`;
+  }
+
+  const params = [...url.searchParams.entries()]
+    .filter(([name]) => !TRACKING_PARAMS.test(name))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, value]) => `${name}=${value}`)
+    .join("&");
+  return `${host}${path.toLowerCase()}${params ? `?${params}` : ""}`;
+}
+
 /** Stable id for a Mobbin/CDN screenshot so clones with different query params collapse. */
 export function imageAssetKey(url: string | null | undefined) {
   if (!url) return "";
