@@ -184,6 +184,11 @@ function EditorForm({
     lastPreviewed.current = normalized;
     setPreviewing(true);
     try {
+      // Static hosting (GitHub Pages) has no API routes: ask for a screenshot.
+      if (process.env.NEXT_PUBLIC_BASE_PATH) {
+        setScreenshotFrom("This site");
+        return;
+      }
       const res = await fetch("/api/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

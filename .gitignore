@@ -45,3 +45,4 @@ next-env.d.ts
 
 # cached Mobbin responses / audit sheets used to build the seed data
 /scripts/.cache/
+/.api-aside/

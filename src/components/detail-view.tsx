@@ -35,6 +35,8 @@ export function DetailView({
   useEffect(() => {
     let cancelled = false;
     setCompanyExtract("");
+    // Static hosting (GitHub Pages) has no API routes.
+    if (process.env.NEXT_PUBLIC_BASE_PATH) return;
     const params = new URLSearchParams({ name: company });
     void fetch(`/api/company?${params}`)
       .then((response) => (response.ok ? response.json() : null))

@@ -6,6 +6,12 @@ import { EXAMPLE_SEEDS as BASE_SEEDS, SEED_REVISION as BASE_REVISION } from "@/l
 import { GALLERY_SEEDS } from "@/lib/storage/gallery-seeds";
 
 const EXAMPLE_SEEDS = [...BASE_SEEDS, ...GALLERY_SEEDS];
+
+// Bundled screenshots live under /public; a sub-path host (GitHub Pages)
+// serves them below its base path.
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const local = (src: string) =>
+  BASE_PATH && src.startsWith("/") && !src.startsWith("//") ? BASE_PATH + src : src;
 const SEED_REVISION = `${BASE_REVISION}+galleries-${GALLERY_SEEDS.length}`;
 import { DEFAULT_COLLECTIONS, type CreateReferenceInput } from "@/lib/storage/types";
 
@@ -60,13 +66,13 @@ async function run() {
     title: seed.title,
     url: seed.url,
     thumbnail: null,
-    thumbnailUrl: seed.screens[0]?.src ?? null,
+    thumbnailUrl: seed.screens[0] ? local(seed.screens[0].src) : null,
     thumbnailType: "og",
     source: seed.source,
     collectionIds: exclusiveCollectionNames(seed.collections)
       .map((name) => idByName.get(name.trim().toLowerCase()))
       .filter((id): id is string => Boolean(id)),
-    screens: seed.screens.map((screen) => ({ ...screen })),
+    screens: seed.screens.map((screen) => ({ ...screen, src: local(screen.src) })),
     aspect: seed.aspect,
     seedKey: seed.key,
     tags: seed.tags,
