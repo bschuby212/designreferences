@@ -2,7 +2,11 @@
 
 import { exclusiveCollectionNames } from "@/lib/classify/category";
 import { repository } from "@/lib/storage";
-import { EXAMPLE_SEEDS, SEED_REVISION } from "@/lib/storage/seed-examples";
+import { EXAMPLE_SEEDS as BASE_SEEDS, SEED_REVISION as BASE_REVISION } from "@/lib/storage/seed-examples";
+import { GALLERY_SEEDS } from "@/lib/storage/gallery-seeds";
+
+const EXAMPLE_SEEDS = [...BASE_SEEDS, ...GALLERY_SEEDS];
+const SEED_REVISION = `${BASE_REVISION}+galleries-${GALLERY_SEEDS.length}`;
 import { DEFAULT_COLLECTIONS, type CreateReferenceInput } from "@/lib/storage/types";
 
 const REVISION_KEY = "seedRevision";
