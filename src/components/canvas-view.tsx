@@ -30,8 +30,6 @@ interface CanvasViewProps {
   /** Changes whenever the filtered set changes, to re-centre the camera. */
   layoutKey: string;
   onOpen: (id: string) => void;
-  /** Secondary label under a card's name, e.g. "Web Sign-Up · Mobbin". */
-  subtitleOf?: (reference: Reference) => string;
   /** Zoom controls live in the app's top bar and drive the camera through this. */
   ref?: Ref<CanvasApi>;
   onZoomChange?: (zoom: number) => void;
@@ -61,8 +59,8 @@ interface Placed {
 }
 
 const COL_W = 300;
-const GAP = 56;
-const TITLE_H = 48;
+const GAP = 44;
+const TITLE_H = 0;
 const PORTRAIT_W = 220;
 const MIN_Z = 0.15;
 const MAX_Z = 2.5;
@@ -133,7 +131,6 @@ export function CanvasView({
   emptyHint,
   layoutKey,
   onOpen,
-  subtitleOf,
   ref,
   onZoomChange,
   onDotsChange,
@@ -421,7 +418,6 @@ export function CanvasView({
               index={indices[item.reference.id] ?? 0}
               dragDx={drag?.id === item.reference.id ? drag.dx : 0}
               dragging={drag?.id === item.reference.id}
-              subtitle={subtitleOf?.(item.reference) ?? item.reference.source}
               res={res}
               showLayers={showLayers}
               onStep={(delta) => step(item.reference.id, delta)}
@@ -487,13 +483,11 @@ function CardStack({
   index,
   dragDx,
   dragging,
-  subtitle,
   res,
   showLayers,
   onStep,
 }: {
   item: Placed;
-  subtitle: string;
   res: Res;
   showLayers: boolean;
   index: number;
@@ -626,17 +620,6 @@ function CardStack({
             </span>
           </>
         )}
-      </div>
-      <div className="min-w-0 pt-3">
-        <div className="truncate text-[14px] leading-tight font-semibold tracking-tight text-[var(--text)]">
-          {name}
-        </div>
-        <div
-          data-testid="card-subtitle"
-          className="mt-0.5 truncate text-[12px] leading-tight text-[var(--muted-2)]"
-        >
-          {subtitle}
-        </div>
       </div>
     </div>
   );

@@ -21,7 +21,7 @@ import {
   type Reference,
   type SourceType,
 } from "@/lib/storage/types";
-import { cn, isCanonicalNavCollection, titleDetail } from "@/lib/utils";
+import { cn, isCanonicalNavCollection } from "@/lib/utils";
 import { EditorDialog, type EditorState } from "./editor-dialog";
 import { DetailView, collectionNamesOf } from "./detail-view";
 import { CanvasView, ToolButton, type CanvasApi } from "./canvas-view";
@@ -368,17 +368,6 @@ export function AppShell() {
               emptyTitle={empty.title}
               emptyHint={empty.hint}
               onOpen={openDetail}
-              subtitleOf={(reference) =>
-                [
-                  titleDetail(reference.title),
-                  exclusiveCollectionNames(
-                    collectionNamesOf(collections, reference.collectionIds),
-                  )[0],
-                  reference.source,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              }
               onZoomChange={setZoom}
               onDotsChange={setDots}
             />
