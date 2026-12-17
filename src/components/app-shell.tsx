@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
-  Grid2x2,
   Heart,
   Maximize,
   Minus,
@@ -96,7 +95,6 @@ export function AppShell() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const canvas = useRef<CanvasApi>(null);
   const [zoom, setZoom] = useState(0.75);
-  const [dots, setDots] = useState(true);
 
   const visible = useMemo(() => {
     const viewCollectionName =
@@ -216,18 +214,6 @@ export function AppShell() {
 
   const zoomControls = (
     <div className="flex shrink-0 items-center gap-0.5" aria-label="Canvas zoom">
-      {!compact && (
-        <>
-          <ToolButton
-            label={dots ? "Hide grid" : "Show grid"}
-            pressed={dots}
-            onClick={() => canvas.current?.toggleDots()}
-          >
-            <Grid2x2 size={15} strokeWidth={1.75} />
-          </ToolButton>
-          <span className="mx-0.5 h-5 w-px bg-[var(--border)]" />
-        </>
-      )}
       <ToolButton label="Zoom out" onClick={() => canvas.current?.zoomOut()}>
         <Minus size={15} strokeWidth={1.75} />
       </ToolButton>
@@ -369,7 +355,6 @@ export function AppShell() {
               emptyHint={empty.hint}
               onOpen={openDetail}
               onZoomChange={setZoom}
-              onDotsChange={setDots}
             />
           </div>
 

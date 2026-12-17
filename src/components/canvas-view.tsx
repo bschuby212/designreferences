@@ -33,7 +33,6 @@ interface CanvasViewProps {
   /** Zoom controls live in the app's top bar and drive the camera through this. */
   ref?: Ref<CanvasApi>;
   onZoomChange?: (zoom: number) => void;
-  onDotsChange?: (on: boolean) => void;
 }
 
 export interface CanvasApi {
@@ -41,7 +40,6 @@ export interface CanvasApi {
   zoomOut: () => void;
   resetZoom: () => void;
   fit: () => void;
-  toggleDots: () => void;
 }
 
 interface Camera {
@@ -74,7 +72,6 @@ const FULL_RES_Z = 1.5;
 const LAYERS_Z = 0.3;
 /** Below this zoom a 240px copy is plenty. */
 const SMALL_Z = 0.45;
-const GRID_PREF = "designreferences:canvas-dots";
 
 function cardSize(reference: Reference) {
   if (reference.aspect === "portrait") {
@@ -133,12 +130,10 @@ export function CanvasView({
   onOpen,
   ref,
   onZoomChange,
-  onDotsChange,
 }: CanvasViewProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, z: 0.7 });
-  const [dots, setDots] = useState(true);
   const [indices, setIndices] = useState<Record<string, number>>({});
   const [drag, setDrag] = useState<{ id: string; dx: number } | null>(null);
   const [panning, setPanning] = useState(false);
@@ -151,11 +146,6 @@ export function CanvasView({
     [references],
   );
 
-  useEffect(() => {
-    const stored = window.localStorage.getItem(GRID_PREF);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (stored === "off") setDots(false);
-  }, []);
 
   useLayoutEffect(() => {
     const node = viewportRef.current;
@@ -323,12 +313,6 @@ export function CanvasView({
     gesture.current = { kind: "idle" };
   };
 
-  const toggleDots = useCallback(() => {
-    setDots((on) => {
-      window.localStorage.setItem(GRID_PREF, on ? "off" : "on");
-      return !on;
-    });
-  }, []);
 
   useImperativeHandle(
     ref,
@@ -345,18 +329,14 @@ export function CanvasView({
           };
         }),
       fit,
-      toggleDots,
     }),
-    [zoomAt, size, fit, toggleDots],
+    [zoomAt, size, fit],
   );
 
   useEffect(() => {
     onZoomChange?.(camera.z);
   }, [camera.z, onZoomChange]);
 
-  useEffect(() => {
-    onDotsChange?.(dots);
-  }, [dots, onDotsChange]);
 
   // Only mount cards that intersect the viewport (plus a margin).
   const visible = useMemo(() => {
@@ -380,13 +360,11 @@ export function CanvasView({
   let dotSize = DOT * camera.z;
   while (dotSize < 18) dotSize *= 2;
   const dotAlpha = Math.round(Math.min(1, Math.max(0.45, camera.z)) * 100);
-  const background: CSSProperties = dots
-    ? {
-        backgroundImage: `radial-gradient(circle, color-mix(in srgb, var(--border-strong) ${dotAlpha}%, transparent) 1px, transparent 1.3px)`,
-        backgroundSize: `${dotSize}px ${dotSize}px`,
-        backgroundPosition: `${camera.x}px ${camera.y}px`,
-      }
-    : {};
+  const background: CSSProperties = {
+    backgroundImage: `radial-gradient(circle, color-mix(in srgb, var(--border-strong) ${dotAlpha}%, transparent) 1px, transparent 1.3px)`,
+    backgroundSize: `${dotSize}px ${dotSize}px`,
+    backgroundPosition: `${camera.x}px ${camera.y}px`,
+  };
   const res: Res = camera.z >= FULL_RES_Z ? "full" : camera.z < SMALL_Z ? "sm" : "md";
   const showLayers = camera.z >= LAYERS_Z;
 
