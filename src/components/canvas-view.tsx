@@ -30,6 +30,8 @@ interface CanvasViewProps {
   /** Changes whenever the filtered set changes, to re-centre the camera. */
   layoutKey: string;
   onOpen: (id: string) => void;
+  /** Secondary label under a card's name, e.g. "Web Sign-Up · Mobbin". */
+  subtitleOf?: (reference: Reference) => string;
   /** Zoom controls live in the app's top bar and drive the camera through this. */
   ref?: Ref<CanvasApi>;
   onZoomChange?: (zoom: number) => void;
@@ -60,7 +62,7 @@ interface Placed {
 
 const COL_W = 300;
 const GAP = 56;
-const TITLE_H = 40;
+const TITLE_H = 48;
 const PORTRAIT_W = 220;
 const MIN_Z = 0.15;
 const MAX_Z = 2.5;
@@ -125,6 +127,7 @@ export function CanvasView({
   emptyHint,
   layoutKey,
   onOpen,
+  subtitleOf,
   ref,
   onZoomChange,
   onDotsChange,
@@ -407,6 +410,7 @@ export function CanvasView({
               index={indices[item.reference.id] ?? 0}
               dragDx={drag?.id === item.reference.id ? drag.dx : 0}
               dragging={drag?.id === item.reference.id}
+              subtitle={subtitleOf?.(item.reference) ?? item.reference.source}
               onStep={(delta) => step(item.reference.id, delta)}
             />
           ))}
@@ -470,9 +474,11 @@ function CardStack({
   index,
   dragDx,
   dragging,
+  subtitle,
   onStep,
 }: {
   item: Placed;
+  subtitle: string;
   index: number;
   dragDx: number;
   dragging: boolean;
@@ -593,13 +599,16 @@ function CardStack({
           </>
         )}
       </div>
-      <div className="flex items-baseline gap-2 pt-4">
-        <span className="min-w-0 truncate text-[14px] font-semibold tracking-tight text-[var(--text)]">
+      <div className="min-w-0 pt-3">
+        <div className="truncate text-[14px] leading-tight font-semibold tracking-tight text-[var(--text)]">
           {name}
-        </span>
-        <span className="shrink-0 text-[12px] text-[var(--muted-2)]">
-          {reference.source}
-        </span>
+        </div>
+        <div
+          data-testid="card-subtitle"
+          className="mt-0.5 truncate text-[12px] leading-tight text-[var(--muted-2)]"
+        >
+          {subtitle}
+        </div>
       </div>
     </div>
   );

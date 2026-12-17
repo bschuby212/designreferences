@@ -21,7 +21,7 @@ import {
   type Reference,
   type SourceType,
 } from "@/lib/storage/types";
-import { cn, isCanonicalNavCollection } from "@/lib/utils";
+import { cn, isCanonicalNavCollection, titleDetail } from "@/lib/utils";
 import { EditorDialog, type EditorState } from "./editor-dialog";
 import { DetailView, collectionNamesOf } from "./detail-view";
 import { CanvasView, ToolButton, type CanvasApi } from "./canvas-view";
@@ -87,18 +87,8 @@ export function AppShell() {
   const mobile = breakpoint === "mobile";
   const compact = breakpoint !== "desktop";
 
-  const mobileAppsId =
-    collections.find((collection) => collection.name === "Mobile Apps")?.id ??
-    null;
   const [view, setView] = useState<NavView | null>(null);
-  const activeView = useMemo<NavView>(
-    () =>
-      view ??
-      (mobileAppsId
-        ? { type: "collection", id: mobileAppsId }
-        : { type: "all" }),
-    [view, mobileAppsId],
-  );
+  const activeView = useMemo<NavView>(() => view ?? { type: "all" }, [view]);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [filters, setFilters] = useState<ActiveFilters>(EMPTY_FILTERS);
@@ -130,11 +120,13 @@ export function AppShell() {
   const counts = useMemo(() => {
     const collectionCounts: Record<string, number> = {};
     let favorites = 0;
+    let all = 0;
     for (const reference of references) {
       const names = exclusiveCollectionNames(
         collectionNamesOf(collections, reference.collectionIds),
       );
       if (!matches(reference, { type: "all" }, search, filters, names)) continue;
+      all += 1;
       if (reference.favorite) favorites += 1;
       for (const name of names) {
         if (!isCanonicalNavCollection(name)) continue;
@@ -143,7 +135,7 @@ export function AppShell() {
         collectionCounts[id] = (collectionCounts[id] ?? 0) + 1;
       }
     }
-    return { collections: collectionCounts, favorites };
+    return { collections: collectionCounts, favorites, all };
   }, [references, collections, search, filters]);
 
   const selected = references.find((r) => r.id === selectedId) ?? null;
@@ -376,6 +368,17 @@ export function AppShell() {
               emptyTitle={empty.title}
               emptyHint={empty.hint}
               onOpen={openDetail}
+              subtitleOf={(reference) =>
+                [
+                  titleDetail(reference.title),
+                  exclusiveCollectionNames(
+                    collectionNamesOf(collections, reference.collectionIds),
+                  )[0],
+                  reference.source,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              }
               onZoomChange={setZoom}
               onDotsChange={setDots}
             />

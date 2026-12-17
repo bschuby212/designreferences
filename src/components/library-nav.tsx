@@ -14,6 +14,7 @@ import {
   Image,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
   LogIn,
   Palette,
   PanelTop,
@@ -39,6 +40,7 @@ import { useClickOutside } from "./ui";
 export interface NavCounts {
   collections: Record<string, number>;
   favorites?: number;
+  all?: number;
 }
 
 type Icon = ComponentType<LucideProps>;
@@ -262,7 +264,9 @@ export function CategoryMenu({
     return collection ? [collection] : [];
   });
   const active =
-    view.type === "favorites"
+    view.type === "all"
+      ? { name: "All references", count: counts?.all ?? 0, icon: LayoutGrid }
+      : view.type === "favorites"
       ? { name: "Favorites", count: counts?.favorites ?? 0, icon: Heart }
       : view.type === "collection"
         ? (() => {
@@ -317,6 +321,28 @@ export function CategoryMenu({
               : "absolute top-full left-0 z-30 mt-1 max-h-[70dvh] min-w-[12rem] w-full overflow-y-auto rounded-md border border-[var(--border)] bg-[var(--surface)] py-1 shadow-sm"
           }
         >
+          <button
+            type="button"
+            role="option"
+            aria-selected={view.type === "all"}
+            data-nav-label="All references"
+            className={cn(
+              "flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px]",
+              view.type === "all"
+                ? "bg-[var(--hover)] text-[var(--text)]"
+                : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--text)]",
+            )}
+            onClick={() => {
+              onViewChange({ type: "all" });
+              setOpen(false);
+            }}
+          >
+            <LayoutGrid size={14} strokeWidth={1.75} className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate">All references</span>
+            <span className="tabular-nums text-[11px] opacity-70">{counts?.all ?? 0}</span>
+            {view.type === "all" && <Check size={12} strokeWidth={2} />}
+          </button>
+          <div className="my-1 h-px bg-[var(--border)]" />
           {items.map((collection) => {
             const selected = view.type === "collection" && view.id === collection.id;
             const Icon = CATEGORY_ICONS[collection.name] ?? Folder;

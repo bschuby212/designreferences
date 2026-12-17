@@ -89,6 +89,16 @@ export function productName(title: string) {
   return cleaned || title.trim() || "Untitled";
 }
 
+/** What a title says beyond the product: "Revolut iOS Sign-Up Flow" -> "Sign-Up Flow". */
+export function titleDetail(title: string) {
+  const match = title.match(/\s+(iOS|Android|Web)\s+([\s\S]+)$/i);
+  if (!match) return /\s+section$/i.test(title) ? "Section" : "";
+  const name = productName(title).toLowerCase();
+  return match[2]
+    .replace(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+`, "i"), "")
+    .trim();
+}
+
 export function formatSavedDate(ts: number) {
   return new Intl.DateTimeFormat(undefined, {
     month: "short",
