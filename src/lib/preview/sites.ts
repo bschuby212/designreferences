@@ -25,6 +25,8 @@ export interface ReferenceSite {
    * preview image. The link is still recognised; the screenshot is pasted.
    */
   noServerPreview?: "bot-check" | "client-rendered";
+  /** The item id in links is the item's name ("/post/stripe"), usable as a title. */
+  idIsName?: boolean;
   /** Site taglines appended to page titles, removed from imported titles. */
   titleNoise?: RegExp;
 }
@@ -71,13 +73,13 @@ export const REFERENCE_SITES: ReferenceSite[] = [
   // UI Sources now forwards to screensdesign.com.
   { source: "UI Sources", host: /^(uisources|screensdesign)\.com$/, aspect: "portrait", flows: true },
   { source: "Land-book", category: "Web & Landing Pages", host: /^land-book\.com$/, aspect: "landscape", itemId: captured(/\/websites\/(\d+)/), fullPage: true, noServerPreview: "bot-check" },
-  { source: "Lapa Ninja", category: "Web & Landing Pages", host: /^lapa\.ninja$/, aspect: "landscape", itemId: segment(/\/post\/([^/]+)/), fullPage: true, noServerPreview: "bot-check" },
+  { source: "Lapa Ninja", category: "Web & Landing Pages", host: /^lapa\.ninja$/, aspect: "landscape", itemId: segment(/\/post\/([^/]+)/), idIsName: true, fullPage: true, noServerPreview: "bot-check" },
   { source: "One Page Love", category: "Web & Landing Pages", host: /^onepagelove\.com$/, aspect: "landscape", fullPage: true, titleNoise: /\s*[|–—-]\s*Website Design Inspiration$/i },
   { source: "SaaS Landing Page", category: "Web & Landing Pages", host: /^saaslandingpage\.com$/, aspect: "landscape", fullPage: true, titleNoise: /\s+(landing\s+)?page$/i },
-  { source: "Siteinspire", category: "Web & Landing Pages", host: /^siteinspire\.com$/, aspect: "landscape", itemId: captured(/\/websites?\/(\d+)/) },
+  { source: "Siteinspire", category: "Web & Landing Pages", host: /^siteinspire\.com$/, aspect: "landscape", itemId: captured(/\/websites?\/(\d+)/), noServerPreview: "bot-check" },
   { source: "Minimal Gallery", category: "Web & Landing Pages", host: /^minimal\.gallery$/, aspect: "landscape", titleNoise: /\s+on Minimal Gallery$/i },
   { source: "Httpster", category: "Web & Landing Pages", host: /^httpster\.net$/, aspect: "landscape", titleNoise: /\s*[|–—-]\s*Featured on Httpster$/i },
-  { source: "Awwwards", host: /^awwwards\.com$/, aspect: "landscape", category: "Web & Landing Pages", itemId: segment(/\/sites\/([^/]+)/) },
+  { source: "Awwwards", host: /^awwwards\.com$/, aspect: "landscape", category: "Web & Landing Pages", idIsName: true, itemId: segment(/\/sites\/([^/]+)/) },
   // Collect UI builds its pages in the browser; servers only see a site-wide image.
   { source: "Collect UI", category: "Cool stuff", host: /^collectui\.com$/, aspect: null, noServerPreview: "client-rendered" },
   { source: "Cosmos", category: "Cool stuff", host: /^cosmos\.so$/, aspect: null, itemId: captured(/\/e\/(\d+)/) },
@@ -142,12 +144,14 @@ export function titleFromPath(input: string): string {
   const parsed = parse(input);
   if (!parsed) return "";
   const site = siteFor(input);
+  // An item id ("/i/AbC123") is not a name.
+  const id = site?.idIsName ? undefined : site?.itemId?.(parsed.path, parsed.url)?.toLowerCase();
   const words = parsed.path
     .split("/")
     .filter(Boolean)
     .reverse()
     .map((part) => decodeURIComponent(part).replace(UUID, "").replace(/^\d+-?/, ""))
-    .find((part) => /[a-z]/i.test(part) && !/^(websites?|post|screens?|flows?|s|e|i|apps?|sites?|ios|android|web)$/i.test(part));
+    .find((part) => /[a-z]/i.test(part) && part.toLowerCase() !== id && !/^(websites?|post|screens?|flows?|s|e|i|apps?|sites?|ios|android|web)$/i.test(part));
   const name = words
     ?.split(/[-_]+/)
     .filter(Boolean)

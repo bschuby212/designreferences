@@ -72,12 +72,13 @@ function originalImage(url: string) {
 /** A bot check (Cloudflare "Just a moment…") instead of the real page. */
 function isBotCheck(status: number, html: string) {
   if (status !== 403 && status !== 503 && status !== 429) return false;
-  return /challenge-platform|cf-chl|<title>(Just a moment|Attention Required)/i.test(html);
+  return /challenge-platform|cf-chl|<title>(Just a moment|Attention Required|Vercel Security Checkpoint)/i.test(html);
 }
 
 function isGenericOg(url: string) {
   // Site-wide share images, not the item: og.png, og_image.png, og-image.jpg, open-graph-5-1200x630.png.
-  return /\/(og|og[-_]image|open[-_]graph[^/]*)\.(png|jpe?g|webp)(?:\?|$)/i.test(url);
+  // Also "default-og-image-made-for-visual-minds.jpg"-style fallbacks.
+  return /\/(?:default[-_]?)?(?:og(?:[-_]?image)?|open[-_]?graph(?:[-_]?image)?)(?:[-_][^/]*)?\.(?:png|jpe?g|webp)(?:\?|$)/i.test(url);
 }
 
 function cdnAsset(kind: "app_screens" | "sites", id: string, ext: string) {
@@ -351,9 +352,9 @@ export async function generateLinkPreview(
   };
 
   // Sites that hide items from servers: recognise the link, ask for a screenshot.
-  const unreadable = (): LinkPreview => ({
+  const unreadable = (pageTitle = ""): LinkPreview => ({
     ...empty,
-    title: titleFromPath(url) || hostname,
+    title: pageTitle || titleFromPath(url) || hostname,
     siteName: site?.source ?? hostname,
     thumbnailUrl: preferredImageUrl || null,
     needsScreenshot: true,
@@ -390,6 +391,8 @@ export async function generateLinkPreview(
 
   let title = tweet.title;
   let flowScreens: string[] = [];
+  /** The page only carries the site's own share image, so its title is site-wide too. */
+  let siteWidePage = false;
   let siteName = hostname;
   let favicon = empty.favicon;
   const candidates: Array<{ url: string; type: ThumbnailType }> = [];
@@ -405,6 +408,7 @@ export async function generateLinkPreview(
 
   if (html) {
     const $ = cheerio.load(html);
+    siteWidePage = isGenericOg(absUrl(meta($, "og:image"), url));
     title = decodeEntities(
       tweet.title ||
         meta($, "og:title", "twitter:title") ||
@@ -455,7 +459,12 @@ export async function generateLinkPreview(
 
   const thumbnailUrl =
     tweet.photos[0] || candidates[0]?.url || preferredImageUrl || null;
-  if (source !== "Mobbin") {
+  // A screenshot service would capture the gallery page around the item, not
+  // the item itself: for known reference sites, ask for the screenshot.
+  if (site && !thumbnailUrl) {
+    return unreadable(siteWidePage || title === hostname ? "" : title);
+  }
+  if (!site) {
     const screenshot = await fetchScreenshot(url);
     if (screenshot) {
       return withScreens(
