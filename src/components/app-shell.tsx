@@ -1,11 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Heart, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Grid2x2,
+  Heart,
+  Maximize,
+  Minus,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { exclusiveCollectionNames } from "@/lib/classify/category";
 import {
   EMPTY_FILTERS,
-  LAPTOP_NAV_COLLECTIONS,
   type ActiveFilters,
   type NavView,
   type Reference,
@@ -14,7 +24,7 @@ import {
 import { cn, isCanonicalNavCollection } from "@/lib/utils";
 import { EditorDialog, type EditorState } from "./editor-dialog";
 import { DetailView, collectionNamesOf } from "./detail-view";
-import { Gallery } from "./gallery";
+import { CanvasView, ToolButton, type CanvasApi } from "./canvas-view";
 import { useBreakpoint } from "./hooks";
 import { LibraryNav } from "./library-nav";
 import { useLibrary } from "./library-provider";
@@ -93,6 +103,9 @@ export function AppShell() {
   const [filters, setFilters] = useState<ActiveFilters>(EMPTY_FILTERS);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const canvas = useRef<CanvasApi>(null);
+  const [zoom, setZoom] = useState(0.75);
+  const [dots, setDots] = useState(true);
 
   const visible = useMemo(() => {
     const viewCollectionName =
@@ -208,6 +221,44 @@ export function AppShell() {
     };
   }, [search, filterActive, activeView, collections]);
 
+  const zoomControls = (
+    <div className="flex shrink-0 items-center gap-0.5" aria-label="Canvas zoom">
+      {!mobile && (
+        <>
+          <ToolButton
+            label={dots ? "Hide grid" : "Show grid"}
+            pressed={dots}
+            onClick={() => canvas.current?.toggleDots()}
+          >
+            <Grid2x2 size={15} strokeWidth={1.75} />
+          </ToolButton>
+          <span className="mx-0.5 h-5 w-px bg-[var(--border)]" />
+        </>
+      )}
+      <ToolButton label="Zoom out" onClick={() => canvas.current?.zoomOut()}>
+        <Minus size={15} strokeWidth={1.75} />
+      </ToolButton>
+      <button
+        type="button"
+        aria-label="Reset zoom to 100%"
+        title="Reset zoom to 100%"
+        data-testid="zoom-level"
+        onClick={() => canvas.current?.resetZoom()}
+        className="h-8 min-w-11 rounded-md px-1 text-[12px] tabular-nums text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
+      >
+        {Math.round(zoom * 100)}%
+      </button>
+      <ToolButton label="Zoom in" onClick={() => canvas.current?.zoomIn()}>
+        <Plus size={15} strokeWidth={1.75} />
+      </ToolButton>
+      {!mobile && (
+        <ToolButton label="Fit all" onClick={() => canvas.current?.fit()}>
+          <Maximize size={15} strokeWidth={1.75} />
+        </ToolButton>
+      )}
+    </div>
+  );
+
   return (
     <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--bg)]">
         {mobile ? (
@@ -235,6 +286,7 @@ export function AppShell() {
                 <div className="min-w-0 flex-1 px-3 text-[14px] font-medium tracking-tight">
                   Library
                 </div>
+                {zoomControls}
                 <IconButton label="Search" onClick={() => setSearchOpen(true)}>
                   <Search size={16} strokeWidth={1.75} />
                 </IconButton>
@@ -264,6 +316,7 @@ export function AppShell() {
                 className={cn(inputClass, "h-10 pl-8")}
               />
             </div>
+            {zoomControls}
             <button
               type="button"
               aria-label="Add reference"
@@ -291,40 +344,28 @@ export function AppShell() {
         />
 
         <div className="flex min-h-0 flex-1">
-          <div className="min-w-0 flex-1">
-            <Gallery
+          <div
+            className="min-w-0 flex-1"
+            onDragOver={(e) => {
+              if ([...e.dataTransfer.types].includes("Files")) e.preventDefault();
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              const file = [...e.dataTransfer.files].find((f) =>
+                f.type.startsWith("image/"),
+              );
+              if (file) setEditor({ mode: "upload", file });
+            }}
+          >
+            <CanvasView
+              ref={canvas}
               references={visible}
-              selectedId={selectedId}
-              laptop={
-                activeView.type === "collection" &&
-                (LAPTOP_NAV_COLLECTIONS as readonly string[]).includes(
-                  collections.find((collection) => collection.id === activeView.id)
-                    ?.name ?? "",
-                )
-              }
-              phone={
-                activeView.type === "collection" &&
-                (collections.find((collection) => collection.id === activeView.id)
-                  ?.name ?? "") === "Mobile Apps"
-              }
-              dashboardCollectionId={
-                collections.find((collection) => collection.name === "Dashboards")
-                  ?.id ?? null
-              }
-              landingCollectionId={
-                collections.find(
-                  (collection) => collection.name === "Web & Landing Pages",
-                )?.id ?? null
-              }
+              layoutKey={`${JSON.stringify(activeView)}|${search.trim()}|${JSON.stringify(filters)}`}
               emptyTitle={empty.title}
               emptyHint={empty.hint}
               onOpen={openDetail}
-              onFavorite={(id) => toggleFavorite(id)}
-              onEdit={(id) => setEditor({ mode: "edit", id })}
-              onDelete={(id) => void deleteReference(id)}
-              onFiles={(files) =>
-                setEditor({ mode: "upload", file: files[0] })
-              }
+              onZoomChange={setZoom}
+              onDotsChange={setDots}
             />
           </div>
 

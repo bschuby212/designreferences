@@ -15,6 +15,7 @@
   --chip-track: #eef0f3;
   --chip-active: #ffffff;
   --preview: #eef0f3;
+  --canvas: #f7f7f8;
   --radius: 6px;
   --header-h: 52px;
 }
@@ -65,41 +66,6 @@ button {
   content: "";
   position: absolute;
   inset: -10px;
-}
-
-.gallery-flex {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 32px 28px;
-}
-
-.gallery-flex > * {
-  flex: 1 1 calc((100% - 56px) / 3);
-  max-width: calc((100% - 56px) / 3);
-  min-width: 0;
-}
-
-.gallery-flex.gallery-laptop {
-  gap: 40px 48px;
-}
-
-.gallery-flex.gallery-laptop > * {
-  flex: 1 1 calc((100% - 48px) / 2);
-  max-width: calc((100% - 48px) / 2);
-}
-
-@media (max-width: 767px) {
-  .gallery-flex,
-  .gallery-flex.gallery-laptop {
-    gap: 22px;
-  }
-
-  .gallery-flex > *,
-  .gallery-flex.gallery-laptop > * {
-    flex-basis: 100%;
-    max-width: 100%;
-  }
 }
 
 .no-scrollbar {
